@@ -88,6 +88,10 @@ jobs:
                   if m:
                       print(f"::error file={m.group(1)},line={m.group(2)},col={m.group(3)}::{m.group(4)}")
                       emitted += 1
+                      # Follow-up lines often list applicable overloads.
+                      for ctx in lines[idx + 1:idx + 15]:
+                          if ctx.strip().startswith(("Applicable candidates", "fun ", "constructor", "public", "actual type", "parameter")):
+                              emit(ctx)
                       continue
                   if trigger.search(line):
                       # Emit the trigger plus a small context window: Gradle

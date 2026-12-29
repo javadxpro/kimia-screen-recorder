@@ -273,8 +273,9 @@ class SegmentRecorder(
         val callbackThread = HandlerThread("kimia-vd-callback").apply { start() }
         vdCallbackThread = callbackThread
         val vdCallback = object : VirtualDisplay.Callback() {
+            // VirtualDisplay.Callback.onResized(width, height, densityDpi):
+            // reported size is the virtual display size after rotation.
             override fun onResized(
-                display: Display?,
                 width: Int,
                 height: Int,
                 densityDpi: Int,
@@ -290,7 +291,7 @@ class SegmentRecorder(
             config.width,
             config.height,
             densityDpi,
-            VirtualDisplay.FLAG_AUTO_MIRROR,
+            DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
             surface,
             vdCallback,
             Handler(callbackThread.looper),
