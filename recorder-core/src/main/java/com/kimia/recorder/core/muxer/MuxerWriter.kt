@@ -35,6 +35,15 @@ class MuxerWriter(
     private val lock = Any()
 
     private var videoFormat: MediaFormat? = null
+
+    /**
+     * True when the video format arrived without usable csd (SPS/PPS missing
+     * or empty - happens with Codec2 encoders that only deliver them in the
+     * codec-config sample). While true, the muxer must not add the track yet:
+     * an avcC-less MP4 is rejected by strict players. The config sample
+     * fixes the format via [injectConfigCsdLocked] before start.
+     */
+    private var videoFormatAwaitingConfig = false
     private val audioFormats = arrayOfNulls<MediaFormat>(maxOf(expectedAudioSlots, 0))
     private val audioResolved = BooleanArray(maxOf(expectedAudioSlots, 0))
 
@@ -70,9 +79,41 @@ class MuxerWriter(
         synchronized(lock) {
             if (videoFormat == null) {
                 videoFormat = format
+                videoFormatAwaitingConfig = !hasUsableCsd(format)
                 tryStartLocked()
             }
         }
+    }
+
+    private fun hasUsableCsd(format: MediaFormat): Boolean {
+        fun buf(key: String): ByteBuffer? = try {
+            format.getByteBuffer(key)
+        } catch (e: Exception) {
+            null
+        }
+        val csd0 = buf(MediaFormat.KEY_CSD_0) ?: return false
+        if (csd0.remaining() <= 0) return false
+        if (format.getString(MediaFormat.KEY_MIME) == "video/avc") {
+            val csd1 = buf(MediaFormat.KEY_CSD_1) ?: return false
+            if (csd1.remaining() <= 0) return false
+        }
+        return true
+    }
+
+    /**
+     * Injects SPS/PPS from a codec-config sample into the track format.
+     * Called under [lock] from [writeVideo] before the track is added.
+     */
+    private fun injectConfigCsdLocked(configData: ByteArray) {
+        val format = videoFormat ?: return
+        if (format.getString(MediaFormat.KEY_MIME) != "video/avc") return
+        val spsPps = AnnexBConfig.extractAvcSpsPps(configData) ?: return
+        val built = MediaFormat(format)
+        built.setByteBuffer(MediaFormat.KEY_CSD_0, ByteBuffer.wrap(spsPps.first))
+        built.setByteBuffer(MediaFormat.KEY_CSD_1, ByteBuffer.wrap(spsPps.second))
+        videoFormat = built
+        videoFormatAwaitingConfig = false
+        tryStartLocked()
     }
 
     fun setAudioFormat(slot: Int, format: MediaFormat) {
@@ -101,6 +142,9 @@ class MuxerWriter(
         // force=true is the stop-time salvage path: start with whatever
         // tracks resolved instead of losing the recording to a stuck slot.
         if (!force && audioResolved.any { !it }) return
+        // Never add the video track before its csd is complete (unless
+        // salvaging at stop, where a csd-less file still beats no file).
+        if (!force && videoFormatAwaitingConfig) return
 
         videoTrackIndex = muxer.addTrack(video)
         for (slot in audioFormats.indices) {
@@ -125,12 +169,17 @@ class MuxerWriter(
     }
 
     fun writeVideo(data: ByteArray, ptsUs: Long, flags: Int) {
-        // Config samples carry no presentation data of their own for the muxer
-        // (they describe the stream); MediaMuxer accepts them, and dropping
-        // one would lose SPS/PPS on some encoders, so they are kept. All other
-        // samples follow the same path.
         synchronized(lock) {
             if (stopped.get()) return
+            // Codec-config sample: harvest SPS/PPS for the track format if
+            // the encoder did not put them there (see injectConfigCsdLocked).
+            // The sample itself is never forwarded to the muxer (the track
+            // format's csd carries the same data).
+            if (!started && videoFormatAwaitingConfig &&
+                flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG != 0
+            ) {
+                injectConfigCsdLocked(data)
+            }
             val pending = PendingSample(data, ptsUs, flags)
             if (!started) {
                 enqueueBounded(pendingVideo, pending)
