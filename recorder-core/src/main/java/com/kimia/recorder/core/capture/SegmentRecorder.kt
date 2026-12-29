@@ -205,6 +205,11 @@ class SegmentRecorder(
                     }
 
                     override fun onError(error: Throwable) {
+                        // Unblock the muxer: an audio encoder that died
+                        // before producing a format must resolve its slot,
+                        // or the muxer would never start and the whole
+                        // recording would be discarded.
+                        activeMuxer.markAudioFailed(slot)
                         listener.onLog("Audio encoder error (slot $slot): ${error.message}")
                     }
                 },

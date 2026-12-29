@@ -4,6 +4,7 @@ import android.content.ContentValues
 import android.content.Context
 import android.net.Uri
 import android.os.Environment
+import android.os.ParcelFileDescriptor
 import android.os.StatFs
 import android.provider.MediaStore
 import java.io.File
@@ -35,6 +36,11 @@ object RecordingStorage {
         private val file: File?,
         val fileDescriptor: FileDescriptor,
         private val fileStream: FileOutputStream?,
+        // Retained for the whole session: the muxer writes through this fd,
+        // and an unreferenced ParcelFileDescriptor is closed by its
+        // finalizer during GC - mid-recording - which made every muxer
+        // write fail and the recording get discarded as "invalid".
+        private val parcelFd: ParcelFileDescriptor?,
     ) {
         /** MediaStore URI string for UI/deep-linking, null for fallback files. */
         val uriString: String? get() = uri?.toString()
@@ -80,6 +86,11 @@ object RecordingStorage {
             } catch (e: Exception) {
                 // Already closed.
             }
+            try {
+                parcelFd?.close()
+            } catch (e: Exception) {
+                // Already closed.
+            }
         }
     }
 
@@ -99,7 +110,7 @@ object RecordingStorage {
             if (uri != null) {
                 val pfd = context.contentResolver.openFileDescriptor(uri, "w")
                 if (pfd != null) {
-                    return Session(context, displayName, uri, null, pfd.fileDescriptor, null)
+                    return Session(context, displayName, uri, null, pfd.fileDescriptor, null, pfd)
                 }
                 context.contentResolver.delete(uri, null, null)
             }
@@ -113,7 +124,7 @@ object RecordingStorage {
         val dir = File(baseDir, "KIMIA").apply { mkdirs() }
         val file = File(dir, displayName)
         val stream = FileOutputStream(file)
-        return Session(context, displayName, null, file, stream.fd, stream)
+        return Session(context, displayName, null, file, stream.fd, stream, null)
     }
 
     /** Available space where recordings are written, in MiB (0 if unknown). */

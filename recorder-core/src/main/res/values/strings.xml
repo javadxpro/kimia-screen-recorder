@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="error_recording_not_saved">Recording could not be saved: no valid video was captured, so nothing was written to Movies/KIMIA. Open Diagnostics for details.</string>
+</resources>

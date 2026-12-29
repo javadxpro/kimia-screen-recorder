@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="error_recording_not_saved">ضبط ذخیره نشد: ویدیوی معتبری ضبط نشده بود، پس چیزی در Movies/KIMIA نوشته نشد. برای جزئیات به بخش عیب‌یابی مراجعه کنید.</string>
+</resources>

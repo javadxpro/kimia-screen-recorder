@@ -95,10 +95,12 @@ class MuxerWriter(
         }
     }
 
-    private fun tryStartLocked() {
+    private fun tryStartLocked(force: Boolean = false) {
         if (started || stopped.get()) return
         val video = videoFormat ?: return
-        if (audioResolved.any { !it }) return
+        // force=true is the stop-time salvage path: start with whatever
+        // tracks resolved instead of losing the recording to a stuck slot.
+        if (!force && audioResolved.any { !it }) return
 
         videoTrackIndex = muxer.addTrack(video)
         for (slot in audioFormats.indices) {
@@ -180,6 +182,11 @@ class MuxerWriter(
             droppedSamples++
             return
         }
+        // Codec-config samples describe the stream (SPS/PPS); the track
+        // MediaFormat already carries them (csd keys from the encoder's
+        // output format). Forwarding them to writeSampleData is rejected
+        // or ignored depending on the OEM muxer, so never forward them.
+        if (sample.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG != 0) return
         try {
             // MediaMuxer.writeSampleData takes MediaCodec.BufferInfo (there
             // is no MediaMuxer.BufferInfo class in the platform).
@@ -213,15 +220,24 @@ class MuxerWriter(
     fun stop(): Boolean {
         if (!stopped.compareAndSet(false, true)) return started && videoSamplesWritten > 0
         synchronized(lock) {
-            if (!started) return false
-            return try {
-                muxer.stop()
-                videoSamplesWritten > 0
-            } catch (e: Exception) {
-                // stop() throws when nothing was ever written ("Muxer is
-                // stopped" / no samples). Treat as invalid output.
-                false
+            if (!started) {
+                // Salvage: an audio slot that never resolved (encoder died
+                // before producing a format, source vanished mid-start,
+                // ...) must not destroy an otherwise good video recording.
+                // Start with whatever tracks we have and flush the buffers.
+                tryStartLocked(force = true)
             }
+            if (!started) return false
+            val wroteVideo = videoSamplesWritten > 0
+            try {
+                muxer.stop()
+            } catch (e: Exception) {
+                // stop() throws when nothing was written (guarded by
+                // wroteVideo) or on fd errors. If video WAS written,
+                // prefer publishing a possibly imperfect file over
+                // deleting the user's recording.
+            }
+            return wroteVideo
         }
     }
 

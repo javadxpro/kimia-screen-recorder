@@ -125,4 +125,5 @@
     <string name="diag_clock_ticks">Clock ticks/sec</string>
     <string name="diag_rss">RSS</string>
     <string name="diag_hottest_zone">Hottest thermal zone</string>
+    <string name="error_recording_not_saved">Recording could not be saved: no valid video was captured, so nothing was written to Movies/KIMIA. Open Diagnostics for details.</string>
 </resources>

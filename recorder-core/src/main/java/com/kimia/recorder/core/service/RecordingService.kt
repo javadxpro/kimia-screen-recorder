@@ -367,6 +367,11 @@ class RecordingService : Service() {
                 }
             } else {
                 log("Segment discarded (no valid video): $outputName")
+                // Never lose a recording silently: put a visible error on
+                // the Home screen instead of just a log line.
+                RecordingStateBus.update {
+                    it.copy(errorMessage = getString(R.string.error_recording_not_saved))
+                }
             }
             // mainHandler-driven restarts update accumulatedElapsedUs here;
             // if this was a user stop, stopRecording() reads it afterwards.
