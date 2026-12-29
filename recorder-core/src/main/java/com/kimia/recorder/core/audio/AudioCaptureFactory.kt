@@ -2,6 +2,7 @@ package com.kimia.recorder.core.audio
 
 import android.media.AudioAttributes
 import android.media.AudioFormat
+import android.media.AudioManager
 import android.media.AudioPlaybackCaptureConfiguration
 import android.media.AudioRecord
 import android.media.projection.MediaProjection
@@ -78,6 +79,7 @@ object AudioCaptureFactory {
                 captureConfig,
                 format,
                 minBuffer * 2,
+                AudioManager.AUDIO_SESSION_ID_GENERATE,
             )
             if (record.state == AudioRecord.STATE_INITIALIZED) {
                 record

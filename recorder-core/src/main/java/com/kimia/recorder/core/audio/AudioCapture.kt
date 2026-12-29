@@ -79,7 +79,8 @@ class AudioCapture(
             // present on all SDK levels' AudioRecord stubs. nanoTime is
             // CLOCK_MONOTONIC in both bases; a false return falls through to
             // the estimate below.
-            val ptsUs = if (record.getTimestamp(timestamp, TIMEBASE_FRAME_COUNT)) {
+            // getTimestamp returns 0 (SUCCESS) on success, negative on error.
+            val ptsUs = if (record.getTimestamp(timestamp, TIMEBASE_FRAME_COUNT) == 0) {
                 sync.audioPtsUs(timestamp.nanoTime, trackSlot)
             } else {
                 // Fallback: frame-position estimate + current monotonic clock.
