@@ -2,6 +2,7 @@ package com.kimia.recorder.core.audio
 
 import android.media.AudioFormat
 import android.media.AudioRecord
+import android.media.AudioTimestamp
 import android.os.SystemClock
 import com.kimia.recorder.core.encoder.AudioEncoder
 import com.kimia.recorder.core.sync.TimestampSync
@@ -48,7 +49,7 @@ class AudioCapture(
         val shorts = ShortArray(CHUNK_FRAMES * channels)
         val bytes = ByteArray(CHUNK_FRAMES * channels * 2)
         val byteBuffer = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
-        val timestamp = AudioRecord.Timestamp()
+        val timestamp = AudioTimestamp()
         var fallbackFramesRead = 0L
 
         while (running.get()) {
@@ -72,8 +73,13 @@ class AudioCapture(
 
             if (isPaused()) continue
 
-            // Presentation timestamp of this chunk.
-            val ptsUs = if (record.getTimestamp(timestamp, AudioRecord.TIMESTAMP_TYPE_FRAME_COUNT)) {
+            // Presentation timestamp of this chunk. Timebase 0 is the
+            // frame-count base (AOSP AudioRecord TIMESTAMP_TYPE_FRAME_COUNT
+            // value); the literal is used because the named constant is not
+            // present on all SDK levels' AudioRecord stubs. nanoTime is
+            // CLOCK_MONOTONIC in both bases; a false return falls through to
+            // the estimate below.
+            val ptsUs = if (record.getTimestamp(timestamp, TIMEBASE_FRAME_COUNT)) {
                 sync.audioPtsUs(timestamp.nanoTime, trackSlot)
             } else {
                 // Fallback: frame-position estimate + current monotonic clock.
@@ -120,5 +126,8 @@ class AudioCapture(
 
     companion object {
         const val CHUNK_FRAMES = 1024
+
+        /** AudioRecord.getTimestamp timebase: frame-count base (value 0). */
+        const val TIMEBASE_FRAME_COUNT = 0
     }
 }

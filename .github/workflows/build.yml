@@ -66,7 +66,7 @@ jobs:
           python3 - <<'PY'
           import re, pathlib, xml.etree.ElementTree as ET
           emitted = 0
-          LIMIT = 45
+          LIMIT = 90
 
           def emit(text):
               global emitted

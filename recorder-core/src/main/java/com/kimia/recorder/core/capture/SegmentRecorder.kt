@@ -7,7 +7,7 @@ import android.hardware.display.VirtualDisplay
 import android.media.AudioRecord
 import android.media.MediaCodec
 import android.media.MediaFormat
-import android.media.MediaProjection
+import android.media.projection.MediaProjection
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.PowerManager
