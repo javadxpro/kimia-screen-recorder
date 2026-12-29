@@ -181,7 +181,9 @@ class MuxerWriter(
             return
         }
         try {
-            val bufferInfo = android.media.MediaMuxer.BufferInfo().apply {
+            // MediaMuxer.writeSampleData takes MediaCodec.BufferInfo (there
+            // is no MediaMuxer.BufferInfo class in the platform).
+            val bufferInfo = MediaCodec.BufferInfo().apply {
                 offset = 0
                 size = sample.data.size
                 presentationTimeUs = sample.ptsUs
