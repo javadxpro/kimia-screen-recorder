@@ -2,6 +2,7 @@ package com.kimia.recorder.core.capture
 
 import android.app.ActivityManager
 import android.content.Context
+import android.graphics.Rect
 import android.hardware.display.DisplayManager
 import android.hardware.display.VirtualDisplay
 import android.media.AudioRecord
@@ -272,18 +273,16 @@ class SegmentRecorder(
         val densityDpi = context.resources.displayMetrics.densityDpi
         val callbackThread = HandlerThread("kimia-vd-callback").apply { start() }
         vdCallbackThread = callbackThread
+        // NOTE on VirtualDisplay.Callback: in AOSP the Callback class has
+        // only onPaused/onResumed/onStopped - there is no onResized anywhere
+        // in the platform. Rotation/resize of the mirrored display cannot be
+        // observed via VirtualDisplay. We therefore poll the default display
+        // size from the stats thread (see pollDisplaySizeForRotation) and
+        // restart the segment when orientation flips, which is equivalent
+        // for this app's purposes.
         val vdCallback = object : VirtualDisplay.Callback() {
-            // VirtualDisplay.Callback.onResized(width, height, densityDpi):
-            // reported size is the virtual display size after rotation.
-            override fun onResized(
-                width: Int,
-                height: Int,
-                densityDpi: Int,
-            ) {
-                // Reported size is the *display* size after rotation. The
-                // service compares it against the segment's encode size and
-                // restarts the segment if they no longer match.
-                listener.onResizeDetected(width, height)
+            override fun onStopped() {
+                listener.onLog("VirtualDisplay stopped by system")
             }
         }
         virtualDisplay = projection.createVirtualDisplay(
@@ -415,6 +414,11 @@ class SegmentRecorder(
             name = "kimia-perf-stats",
         ) {
             while (running.get()) {
+                try {
+                    pollDisplaySizeForRotation()
+                } catch (t: Throwable) {
+                    // Rotation polling is best-effort.
+                }
                 try {
                     sampleAndAdapt()
                 } catch (t: Throwable) {
@@ -588,6 +592,28 @@ class SegmentRecorder(
         return memInfo.totalMem / (1024.0 * 1024.0)
     }
 
+    /**
+     * Polls the default display size; if it no longer matches this segment's
+     * encode size (rotation), notifies the service so it can restart the
+     * segment with the corrected geometry. Called from the stats thread -
+     * cheap, once per stats tick.
+     */
+    private fun pollDisplaySizeForRotation() {
+        val segConfig = config
+        val displayManager =
+            context.getSystemService(Context.DISPLAY_SERVICE) as? DisplayManager ?: return
+        val display = displayManager.getDisplay(Display.DEFAULT_DISPLAY) ?: return
+        val bounds = Rect()
+        @Suppress("DEPRECATION")
+        display.getRectSize(bounds)
+        val w = bounds.width()
+        val h = bounds.height()
+        if (w <= 0 || h <= 0) return
+        if (w != segConfig.width || h != segConfig.height) {
+            listener.onResizeDetected(w, h)
+        }
+    }
+
     private fun registerThermalListener() {
         val pm = powerManager ?: return
         val listenerObj = PowerManager.OnThermalStatusChangedListener { status ->
@@ -595,7 +621,10 @@ class SegmentRecorder(
         }
         thermalListener = listenerObj
         try {
-            pm.addThermalStatusListener(listenerObj, context.mainExecutor)
+            // API: PowerManager.addThermalStatusListener(Executor, listener)
+            // - executor first. (The single-arg overload dispatches on the
+            // main looper; passing mainExecutor explicitly is equivalent.)
+            pm.addThermalStatusListener(context.mainExecutor, listenerObj)
             thermalStatus = pm.currentThermalStatus
         } catch (e: Exception) {
             // Thermal status is a nice-to-have; recording does not depend on it.

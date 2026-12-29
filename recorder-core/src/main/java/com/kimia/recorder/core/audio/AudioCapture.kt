@@ -73,12 +73,10 @@ class AudioCapture(
 
             if (isPaused()) continue
 
-            // Presentation timestamp of this chunk. Timebase 0 is the
-            // frame-count base (AOSP AudioRecord TIMESTAMP_TYPE_FRAME_COUNT
-            // value); the literal is used because the named constant is not
-            // present on all SDK levels' AudioRecord stubs. nanoTime is
-            // CLOCK_MONOTONIC in both bases; a false return falls through to
-            // the estimate below.
+            // Presentation timestamp of this chunk. TIMEBASE_FRAME_COUNT (0,
+            // AudioTimestamp.TIMEBASE_MONOTONIC) selects CLOCK_MONOTONIC, the
+            // same base as System.nanoTime. On error (non-zero result) the
+            // estimate below is used instead.
             // getTimestamp returns 0 (SUCCESS) on success, negative on error.
             val ptsUs = if (record.getTimestamp(timestamp, TIMEBASE_FRAME_COUNT) == 0) {
                 sync.audioPtsUs(timestamp.nanoTime, trackSlot)

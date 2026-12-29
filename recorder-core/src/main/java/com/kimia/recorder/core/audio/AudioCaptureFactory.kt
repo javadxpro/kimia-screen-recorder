@@ -75,12 +75,16 @@ object AudioCaptureFactory {
                 AudioFormat.ENCODING_PCM_16BIT,
             )
             if (minBuffer <= 0) return null
-            val record = AudioRecord(
-                captureConfig,
-                format,
-                minBuffer * 2,
-                AudioManager.AUDIO_SESSION_ID_GENERATE,
-            )
+            // Playback capture has NO AudioRecord constructor taking an
+            // AudioPlaybackCaptureConfiguration (constructors are
+            // (AudioAttributes, AudioFormat, bufferSize, sessionId) and the
+            // 5-arg (source, rate, channel, encoding, buffer)); the config is
+            // attached via AudioRecord.Builder.setAudioPlaybackCaptureConfig.
+            val record = AudioRecord.Builder()
+                .setAudioPlaybackCaptureConfig(captureConfig)
+                .setAudioFormat(format)
+                .setBufferSizeInBytes(minBuffer * 2)
+                .build()
             if (record.state == AudioRecord.STATE_INITIALIZED) {
                 record
             } else {
