@@ -26,7 +26,12 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            // Unsigned release build: no signingConfig attached on purpose,
+            // so assembleRelease yields app-release-unsigned.apk. Sign it
+            // with your own keystore before installing/distributing -
+            // Android refuses to install unsigned APKs.
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
