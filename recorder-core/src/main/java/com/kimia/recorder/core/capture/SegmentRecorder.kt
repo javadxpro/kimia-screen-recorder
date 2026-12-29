@@ -250,6 +250,16 @@ class SegmentRecorder(
                 }
 
                 override fun onOutput(data: ByteArray, presentationTimeUs: Long, flags: Int) {
+                    if (flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG != 0) {
+                        // Forward codec-config only (the muxer harvests
+                        // SPS/PPS from it for the track format). Never anchor
+                        // the timeline or stats on it: its PTS is meaningless
+                        // (usually 0), and anchoring there would shift the
+                        // whole video track by the surface clock's uptime -
+                        // producing an edit list strict players reject.
+                        activeMuxer.writeVideo(data, 0L, flags)
+                        return
+                    }
                     val pts = timestampSync.videoPtsUs(
                         presentationTimeUs,
                         SystemClock.elapsedRealtimeNanos(),
