@@ -91,7 +91,7 @@ development — see [`docs/TEST_REPORT.md`](docs/TEST_REPORT.md)).
 
 | Phase | Scope | Status |
 |---|---|---|
-| 1 | MediaProjection + VirtualDisplay + H.264 + MP4 pipeline | **Code complete; host-verified logic; device-pending** (record/playback) |
+| 1 | MediaProjection + VirtualDisplay + H.264 + MP4 pipeline | **Code complete; CI compiles + unit tests pass + APK built** (run `52474882217`); on-device record/playback pending |
 | 2 | Mic + internal audio, timestamp sync | **Code complete; device-pending** (sync listening checks) |
 | 3 | Encoder discovery, monitoring, adaptive bitrate/FPS/resolution | **Host-verified** (controller/scorer/stats unit-exercised §1.1/§1.3 of test report); thermal response device-pending |
 | 4 | Compose UI, controls, stats, floating overlay | **Code complete** (syntax-scanned); device-pending visual check |

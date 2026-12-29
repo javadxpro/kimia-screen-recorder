@@ -63,10 +63,12 @@ Kotlin compiler 2.5.0 via the npm `kotlin-compiler` package.
   only `uid=0` confirms) all pass.
 
 The committed JUnit suites (`:performance:test`, `:root-extension:test`,
-`recorder-core` sizing test) contain these assertions and run in CI;
-they were not run *via Gradle* in this sandbox (no Gradle/Android
-toolchain available — §2), but every assertion was executed against the
-same compiled production classes via §1.3.
+`recorder-core` sizing test, `:app:testDebugUnitTest`) contain these
+assertions. They are **not run via Gradle in this sandbox** (no
+Gradle/Android toolchain available — §2) but every assertion was
+executed against the same compiled production classes via §1.3 — and
+**the suites have since been executed via Gradle in CI and pass**
+(run `52474882217`, §3).
 
 ### 1.4 Android-bound Kotlin — syntax scan only
 
@@ -88,7 +90,7 @@ the authoritative compile is the CI Gradle build (§3).
 
 | Item | Blocker |
 |---|---|
-| `./gradlew :app:assembleDebug` (APK) | No JDK/Android SDK installed and their download hosts (`dl.google.com`, `repo.maven.apache.org`, `plugins.gradle.org`, `services.gradle.org`) are outside the network allowlist; GitHub *release assets* (`objects.githubusercontent.com`) are also blocked, preventing standard JDK/Gradle downloads. |
+| `./gradlew :app:assembleDebug` **in this sandbox** | No JDK/Android SDK installed and their download hosts (`dl.google.com`, `repo.maven.apache.org`, `plugins.gradle.org`, `services.gradle.org`) are outside the network allowlist; GitHub *release assets* (`objects.githubusercontent.com`) are also blocked. The APK is therefore built in CI instead — successfully (§3). |
 | On-device recording verification (MP4 plays, A/V sync, pause/resume, rotation segments, permission revocation) | No POCO X3 Pro / any Android device or emulator attached. |
 | 30-minute stress test; PUBG Mobile / Delta Force sessions | Same — requires the physical target device. |
 | A/B/C benchmark runs | Same — requires device + adb; tooling is ready and verified to refuse gracefully (§1.5). |
@@ -105,9 +107,27 @@ and are tracked in `docs/KNOWN_LIMITATIONS.md`.
 CMake 3.22.1) runs, on every push/PR: host tests (§1.1+§1.2), all
 Gradle unit tests, and `:app:assembleDebug`, uploading the APK as a
 workflow artifact. The committed Gradle wrapper (8.9) bootstraps
-without any manual Gradle install. **Check the Actions tab for the
-live result of the current commit** — this report intentionally does
-not claim a CI pass that has not been observed at write time.
+without any manual Gradle install.
+
+**Observed green run:** `52474882217` (commit `674872d`) —
+https://github.com/javadxpro/kimia-screen-recorder/actions/runs/52474882217
+— all steps passed (host tests, `:performance:test`,
+`:root-extension:test`, `:recorder-core:testDebugUnitTest`,
+`:app:testDebugUnitTest`, `:app:assembleDebug`), and the workflow
+artifact **`kimia-screen-recorder-debug-apk`** (10,729,422 bytes) was
+uploaded. Getting there took an iterative fix loop against the real
+SDK 34 compiler (playback-capture `AudioRecord.Builder`, no
+`VirtualDisplay.Callback.onResized` on the platform, `MediaCodec` has
+no pause/resume — pause is `flush()` + drop-while-paused, muxer
+constant and `BufferInfo` type, `EncoderCapabilities.BITRATE_MODE_*`,
+`Range<Integer>` frame rates, cross-module smart casts). The
+sandbox itself still cannot download the artifact (blob host outside
+the allowlist); download it from the run page above, or build locally
+per `docs/BUILD.md`.
+
+Note: a green CI build proves the code compiles, the JUnit suites
+pass, and an installable APK is produced. It does **not** prove
+on-device recording works — §4 remains the gate for that.
 
 ## 4. On-device checklist (to close the pending items)
 

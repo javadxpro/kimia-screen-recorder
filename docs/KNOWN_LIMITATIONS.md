@@ -16,10 +16,14 @@ the build/verification environment; see `docs/TEST_REPORT.md`).
   dynamic frame-rate parameters in practice, but encoders that refuse
   keep capturing at display rate; stats always show the *measured*
   recording FPS so this is visible, never faked. **[device-verify]**
-- **Pause/resume encoder behaviour varies by OEM.** Some encoders throw
-  on `pause()` with Surface input (tolerated) and some reset their PTS
-  clock (detected + rebased in `TimestampSync`). A/V sync after long
-  pauses should be spot-checked on device. **[device-verify]**
+- **Pause/resume is flush-based** (`MediaCodec` has no pause/resume):
+  pause detaches the VirtualDisplay surface, `flush()`es the encoder
+  (next output is a fresh config + keyframe), and drops media samples
+  while paused; resume re-attaches the surface. Some OEM encoders may
+  reject `flush()` with Surface input (tolerated — the drop gate still
+  keeps paused samples out of the file, worst case a glitch until the
+  next IDR at the 1 s interval). A/V sync after long pauses should be
+  spot-checked on device. **[device-verify]**
 - **Encoder latency shown is a dequeue-wait EMA** (back-pressure proxy),
   not capture-to-encode latency, which Surface input does not expose.
 - **A/V sync residual**: video anchoring estimates first-frame latency;
