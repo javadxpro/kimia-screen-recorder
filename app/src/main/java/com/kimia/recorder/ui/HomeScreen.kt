@@ -465,6 +465,7 @@ private fun RecordButton(active: Boolean, paused: Boolean, onClick: () -> Unit) 
             }
             .clickable(
                 interactionSource = interactionSource,
+                indication = null,
                 role = Role.Button,
                 onClickLabel = description,
             ) {

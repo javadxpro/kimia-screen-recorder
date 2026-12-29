@@ -90,7 +90,7 @@ private fun AppRoot(vm: RecorderViewModel = viewModel()) {
 
     val settings by vm.settings.collectAsStateWithLifecycle()
     val recorderState by vm.recorderState.collectAsStateWithLifecycle()
-    val recordings by vm.recordings.collectAsState()
+    val recordings by vm.recordings.collectAsStateWithLifecycle()
 
     var screenName by rememberSaveable { mutableStateOf(Screen.HOME.name) }
     val screen = runCatching { Screen.valueOf(screenName) }.getOrDefault(Screen.HOME)
