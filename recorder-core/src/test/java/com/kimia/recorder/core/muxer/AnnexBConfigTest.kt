@@ -14,13 +14,12 @@ class AnnexBConfigTest {
 
     private fun annexB(startCodeLen4: Boolean, vararg nals: ByteArray): ByteArray {
         val out = mutableListOf<Byte>()
+        fun push(data: ByteArray) {
+            for (b in data) out.add(b)
+        }
         for (nal in nals) {
-            if (startCodeLen4) {
-                out += bytes(0, 0, 0, 1)
-            } else {
-                out += bytes(0, 0, 1)
-            }
-            out += nal.toList()
+            push(if (startCodeLen4) bytes(0, 0, 0, 1) else bytes(0, 0, 1))
+            push(nal)
         }
         return out.toByteArray()
     }
