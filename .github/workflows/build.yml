@@ -45,17 +45,29 @@ jobs:
       - name: Host tests (native C++ engine + static validators)
         run: ./scripts/run_host_tests.sh
 
+      # Dependency resolution against Maven Central occasionally fails
+      # transiently ("Could not resolve ..."), so each Gradle invocation gets
+      # one retry after a short pause. Real compile/test failures fail twice
+      # too - acceptable cost for resilience against infrastructure flakes.
       - name: Unit tests
         run: |
           set -o pipefail
-          ./gradlew :performance:test :root-extension:test \
-                    :recorder-core:testDebugUnitTest :app:testDebugUnitTest \
-                    --stacktrace 2>&1 | tee /tmp/gradle-tests.log
+          run_tests() {
+            ./gradlew :performance:test :root-extension:test \
+                      :recorder-core:testDebugUnitTest :app:testDebugUnitTest \
+                      --stacktrace 2>&1 | tee /tmp/gradle-tests.log
+            return ${PIPESTATUS[0]}
+          }
+          run_tests || { echo "First attempt failed; retrying once..."; sleep 30; run_tests; }
 
       - name: Assemble debug APK
         run: |
           set -o pipefail
-          ./gradlew :app:assembleDebug --stacktrace 2>&1 | tee /tmp/gradle-assemble.log
+          run_assemble() {
+            ./gradlew :app:assembleDebug --stacktrace 2>&1 | tee /tmp/gradle-assemble.log
+            return ${PIPESTATUS[0]}
+          }
+          run_assemble || { echo "First attempt failed; retrying once..."; sleep 30; run_assemble; }
 
       # Turns compiler/build errors into GitHub annotations so failures are
       # diagnosable from the checks API even where raw job logs are not
