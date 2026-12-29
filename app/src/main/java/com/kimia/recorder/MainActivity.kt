@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
@@ -66,7 +67,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private enum class Screen { HOME, SETTINGS, DIAGNOSTICS }
+private enum class Screen { HOME, SETTINGS, RECORDINGS, DIAGNOSTICS }
 
 @Composable
 private fun AppRoot(vm: RecorderViewModel = viewModel()) {
@@ -213,6 +214,12 @@ private fun AppRoot(vm: RecorderViewModel = viewModel()) {
                     icon = { Icon(Icons.Filled.Info, contentDescription = null) },
                     label = { Text(stringResource(R.string.nav_diagnostics)) },
                 )
+                NavigationBarItem(
+                    selected = screen == Screen.RECORDINGS,
+                    onClick = { screenName = Screen.RECORDINGS.name },
+                    icon = { Icon(Icons.Filled.PlayArrow, contentDescription = null) },
+                    label = { Text(stringResource(R.string.nav_recordings)) },
+                )
             }
         },
     ) { innerPadding ->
@@ -235,6 +242,7 @@ private fun AppRoot(vm: RecorderViewModel = viewModel()) {
                     onSettingsChange = { transform -> vm.updateSettings(transform) },
                     onRequestOverlayPermission = { requestOverlayPermission() },
                 )
+                Screen.RECORDINGS -> RecordingsScreen(viewModel = vm)
                 Screen.DIAGNOSTICS -> DiagnosticsScreen(state = recorderState)
             }
         }

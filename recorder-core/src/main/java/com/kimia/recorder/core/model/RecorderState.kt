@@ -5,6 +5,7 @@ import com.kimia.recorder.perf.DegradationLevel
 enum class RecorderPhase {
     IDLE,
     STARTING,
+    COUNTDOWN,
     RECORDING,
     PAUSED,
     STOPPING,
@@ -63,6 +64,8 @@ data class RecorderUiState(
     val lastOutputUri: String? = null,
     val lastOutputName: String? = null,
     val errorMessage: String? = null,
+    /** Seconds left when [RecorderPhase.COUNTDOWN] is active, else 0. */
+    val countdownRemaining: Int = 0,
     /** Bounded diagnostic log (most recent last). */
     val logs: List<String> = emptyList(),
 ) {

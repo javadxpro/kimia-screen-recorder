@@ -70,6 +70,7 @@ fun HomeScreen(
 ) {
     val recording = state.phase == RecorderPhase.RECORDING
     val paused = state.phase == RecorderPhase.PAUSED
+    val countingDown = state.phase == RecorderPhase.COUNTDOWN
     val active = recording || paused
     val stats = state.stats
     // Before the first segment, LiveStats carries no audio info: show the
@@ -129,7 +130,8 @@ fun HomeScreen(
 
         // Elapsed timer (tabular mono so digits do not jitter).
         Text(
-            text = Formatters.elapsed(stats.elapsedUs),
+            text = if (countingDown) state.countdownRemaining.toString()
+            else Formatters.elapsed(stats.elapsedUs),
             fontFamily = FontFamily.Monospace,
             fontWeight = FontWeight.Bold,
             fontSize = 44.sp,
@@ -161,9 +163,9 @@ fun HomeScreen(
             contentAlignment = Alignment.Center,
         ) {
             RecordButton(
-                active = active,
+                active = active || countingDown,
                 paused = paused,
-                onClick = { if (active) onStopClick() else onStartClick() },
+                onClick = { if (active || countingDown) onStopClick() else onStartClick() },
             )
         }
 
@@ -176,6 +178,7 @@ fun HomeScreen(
                     RecorderPhase.STARTING -> R.string.status_starting
                     RecorderPhase.STOPPING -> R.string.status_stopping
                     RecorderPhase.ERROR -> R.string.status_error
+                    RecorderPhase.COUNTDOWN -> R.string.status_countdown
                     RecorderPhase.IDLE -> R.string.status_idle
                 },
             ),
@@ -314,6 +317,7 @@ private fun StatusPill(phase: RecorderPhase) {
     val (color, labelRes) = when (phase) {
         RecorderPhase.RECORDING -> KimiaColors.RecordingRed to R.string.status_recording
         RecorderPhase.PAUSED -> Color(0xFFFFB020) to R.string.status_paused
+        RecorderPhase.COUNTDOWN -> KimiaColors.Accent to R.string.status_countdown
         RecorderPhase.STARTING, RecorderPhase.STOPPING -> KimiaColors.Accent to R.string.status_starting
         RecorderPhase.ERROR -> KimiaColors.RecordingRed to R.string.status_error
         RecorderPhase.IDLE -> KimiaColors.TextMuted to R.string.status_idle

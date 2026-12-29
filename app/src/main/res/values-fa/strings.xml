@@ -126,4 +126,23 @@
     <string name="diag_rss">RSS</string>
     <string name="diag_hottest_zone">داغ‌ترین ناحیه حرارتی</string>
     <string name="error_recording_not_saved">ضبط ذخیره نشد: ویدیوی معتبری ضبط نشده بود، پس چیزی در Movies/KIMIA نوشته نشد. برای جزئیات به بخش عیب‌یابی مراجعه کنید.</string>
+    <string name="nav_recordings">ضبط‌ها</string>
+    <string name="status_countdown">شمارش معکوس برای شروع…</string>
+    <string name="recordings_count">%1$d ضبط</string>
+    <string name="recordings_empty">هنوز ضبطی ثبت نشده است.\nویدیوهای شما در پوشهٔ Movies/KIMIA ذخیره می‌شوند و اینجا نمایش داده خواهند شد.</string>
+    <string name="recordings_open_failed">باز کردن این ویدیو ممکن نشد.</string>
+    <string name="action_open">باز کردن</string>
+    <string name="action_share">اشتراک‌گذاری</string>
+    <string name="action_delete">حذف</string>
+    <string name="recordings_delete_title">حذف ضبط؟</string>
+    <string name="recordings_delete_message">«%1$s» حذف شود؟ این کار قابل بازگشت نیست.</string>
+    <string name="settings_countdown">شمارش معکوس پیش از ضبط</string>
+    <string name="settings_autostop">توقف خودکار</string>
+    <string name="setting_off">خاموش</string>
+    <string name="setting_seconds">%1$d ثانیه</string>
+    <string name="setting_minutes">%1$d دقیقه</string>
+    <string name="settings_keep_screen_on">روشن نگه‌داشتن دستگاه</string>
+    <string name="settings_keep_screen_on_desc">هنگام ضبط مانع خواب رفتن دستگاه می‌شود (صفحه ممکن است خاموش بماند).</string>
+    <string name="settings_est_size">≈ %1$s در دقیقه · %2$s در ۱۰ دقیقه</string>
+    <string name="error_low_storage">فضای خالی کافی برای ضبط وجود ندارد (حداقل ۱۰۰ مگابایت آزاد لازم است).</string>
 </resources>

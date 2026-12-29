@@ -14,6 +14,7 @@ import android.graphics.PixelFormat
 import android.hardware.display.DisplayManager
 import android.media.projection.MediaProjection
 import android.media.projection.MediaProjectionManager
+import android.os.PowerManager
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
@@ -80,6 +81,9 @@ class RecordingService : Service() {
 
     private var screenOffReceiver: BroadcastReceiver? = null
     private var pendingResizeRestart: Runnable? = null
+    private var countdownRunnable: Runnable? = null
+    private var autoStopRunnable: Runnable? = null
+    private var wakeLock: PowerManager.WakeLock? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -92,7 +96,7 @@ class RecordingService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_START -> {
-                if (segment != null) {
+                if (segment != null || countdownRunnable != null) {
                     log("Start requested while already recording; ignored")
                     return START_STICKY
                 }
@@ -122,6 +126,8 @@ class RecordingService : Service() {
 
     override fun onDestroy() {
         pendingResizeRestart?.let { mainHandler.removeCallbacks(it) }
+        cancelPendingTimers()
+        releaseWakeLock()
         hideOverlay()
         unregisterScreenOffReceiver()
         try {
@@ -187,6 +193,17 @@ class RecordingService : Service() {
         }
 
         segmentIndex = 0
+        maybeAcquireWakeLock()
+        val countdownSeconds = RecorderSettings.load(this).countdownSeconds
+        if (countdownSeconds > 0) {
+            beginCountdown(countdownSeconds)
+            return
+        }
+        proceedStartSegment()
+    }
+
+    /** Countdown elapsed (or disabled): actually start segment 1. */
+    private fun proceedStartSegment() {
         if (!startSegment(scale = 1.0)) {
             failStart("Could not start the recording pipeline")
             return
@@ -194,6 +211,7 @@ class RecordingService : Service() {
         RecordingStateBus.update {
             it.copy(
                 phase = RecorderPhase.RECORDING,
+                countdownRemaining = 0,
                 segmentIndex = segmentIndex,
                 configSummary = currentConfig?.summary,
                 encoderName = currentConfig?.encoderName,
@@ -202,9 +220,75 @@ class RecordingService : Service() {
         }
         logRecordingConfig(currentConfig)
         maybeShowOverlay()
+        scheduleAutoStop()
+    }
+
+    /** 1s-tick countdown in [RecorderPhase.COUNTDOWN]; stop cancels it. */
+    private fun beginCountdown(totalSeconds: Int) {
+        RecordingStateBus.update {
+            it.copy(phase = RecorderPhase.COUNTDOWN, countdownRemaining = totalSeconds)
+        }
+        log("Recording starts in ${totalSeconds}s")
+        var remaining = totalSeconds
+        val tick = object : Runnable {
+            override fun run() {
+                remaining--
+                if (remaining <= 0) {
+                    countdownRunnable = null
+                    proceedStartSegment()
+                } else {
+                    RecordingStateBus.update { it.copy(countdownRemaining = remaining) }
+                    mainHandler.postDelayed(this, 1000L)
+                }
+            }
+        }
+        countdownRunnable = tick
+        mainHandler.postDelayed(tick, 1000L)
+    }
+
+    /** Auto-stop after the configured minutes of actual recording. */
+    private fun scheduleAutoStop() {
+        val minutes = RecorderSettings.load(this).autoStopMinutes
+        if (minutes <= 0) return
+        val stop = Runnable {
+            autoStopRunnable = null
+            log("Auto-stop limit reached (${minutes} min)")
+            stopRecording(userRequested = true)
+        }
+        autoStopRunnable = stop
+        mainHandler.postDelayed(stop, minutes * 60_000L)
+    }
+
+    /** Holds a partial wake lock while recording if the user opted in. */
+    private fun maybeAcquireWakeLock() {
+        if (!RecorderSettings.load(this).keepScreenOn) return
+        if (wakeLock?.isHeld == true) return
+        val pm = getSystemService(Context.POWER_SERVICE) as? PowerManager ?: return
+        wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "KIMIA:recording").apply {
+            setReferenceCounted(false)
+            acquire()
+        }
+    }
+
+    private fun releaseWakeLock() {
+        try {
+            if (wakeLock?.isHeld == true) wakeLock?.release()
+        } catch (e: Exception) {
+            // Already released.
+        }
+        wakeLock = null
+    }
+
+    private fun cancelPendingTimers() {
+        countdownRunnable?.let { mainHandler.removeCallbacks(it) }
+        countdownRunnable = null
+        autoStopRunnable?.let { mainHandler.removeCallbacks(it) }
+        autoStopRunnable = null
     }
 
     private fun failStart(message: String) {
+        cancelPendingTimers()
+        releaseWakeLock()
         log(message)
         RecordingStateBus.update {
             it.copy(phase = RecorderPhase.ERROR, errorMessage = message)
@@ -417,6 +501,8 @@ class RecordingService : Service() {
         stopping = true
         pendingResizeRestart?.let { mainHandler.removeCallbacks(it) }
         pendingResizeRestart = null
+        cancelPendingTimers()
+        releaseWakeLock()
 
         RecordingStateBus.update {
             it.copy(phase = RecorderPhase.STOPPING, errorMessage = error)
@@ -452,6 +538,7 @@ class RecordingService : Service() {
                 },
                 errorMessage = error,
                 segmentIndex = 0,
+                countdownRemaining = 0,
             )
         }
         log(if (userRequested) "Recording stopped" else "Recording stopped ($error)")

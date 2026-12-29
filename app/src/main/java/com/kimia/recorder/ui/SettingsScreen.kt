@@ -29,6 +29,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.kimia.recorder.R
 import com.kimia.recorder.core.model.AudioMode
+import com.kimia.recorder.core.audio.AudioCaptureFactory
 import com.kimia.recorder.core.model.RecordingProfile
 import com.kimia.recorder.core.model.ResolutionPreset
 import com.kimia.recorder.core.model.VideoCodec
@@ -182,9 +183,15 @@ fun SettingsScreen(
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.weight(1f),
                 )
-                val mbPerMin = settings.bitrateBps * 60L / 8L / 1_000_000L
+                val audioBps = if (settings.audioMode == AudioMode.OFF) 0
+                else AudioCaptureFactory.AAC_BITRATE_BPS
+                val bytesPerMin = (settings.bitrateBps + audioBps) * 60L / 8L
                 Text(
-                    text = "≈ $mbPerMin MB/min",
+                    text = stringResource(
+                        R.string.settings_est_size,
+                        Formatters.fileMb(bytesPerMin),
+                        Formatters.fileMb(bytesPerMin * 10),
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -246,6 +253,42 @@ fun SettingsScreen(
             Spacer(Modifier.height(20.dp))
         }
 
+        // ---- Countdown + auto-stop ---------------------------------------------------
+        item {
+            SectionTitle(stringResource(R.string.settings_countdown))
+            FlowRow(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+                listOf(0, 3, 5).forEach { seconds ->
+                    FilterChip(
+                        selected = settings.countdownSeconds == seconds,
+                        onClick = { onSettingsChange { it.copy(countdownSeconds = seconds) } },
+                        label = {
+                            Text(
+                                if (seconds == 0) stringResource(R.string.setting_off)
+                                else stringResource(R.string.setting_seconds, seconds)
+                            )
+                        },
+                    )
+                }
+            }
+            Spacer(Modifier.height(14.dp))
+            SectionTitle(stringResource(R.string.settings_autostop))
+            FlowRow(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+                listOf(0, 5, 10, 20, 30, 60).forEach { minutes ->
+                    FilterChip(
+                        selected = settings.autoStopMinutes == minutes,
+                        onClick = { onSettingsChange { it.copy(autoStopMinutes = minutes) } },
+                        label = {
+                            Text(
+                                if (minutes == 0) stringResource(R.string.setting_off)
+                                else stringResource(R.string.setting_minutes, minutes)
+                            )
+                        },
+                    )
+                }
+            }
+            Spacer(Modifier.height(20.dp))
+        }
+
         // ---- Performance First + floating controls -----------------------------------
         item {
             Card(
@@ -267,6 +310,14 @@ fun SettingsScreen(
                         checked = settings.floatingControls,
                         onCheckedChange = { checked ->
                             onSettingsChange { it.copy(floatingControls = checked) }
+                        },
+                    )
+                    SwitchRow(
+                        title = stringResource(R.string.settings_keep_screen_on),
+                        description = stringResource(R.string.settings_keep_screen_on_desc),
+                        checked = settings.keepScreenOn,
+                        onCheckedChange = { checked ->
+                            onSettingsChange { it.copy(keepScreenOn = checked) }
                         },
                     )
                     if (settings.floatingControls && !overlayGranted) {

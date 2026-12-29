@@ -22,6 +22,12 @@ data class RecorderSettingsData(
     val audioMode: AudioMode = AudioMode.MICROPHONE,
     val adaptiveEnabled: Boolean = true,
     val floatingControls: Boolean = false,
+    /** Delay before segment 1 starts, seconds (0 = immediate). */
+    val countdownSeconds: Int = 0,
+    /** Stop recording automatically after N minutes (0 = disabled). */
+    val autoStopMinutes: Int = 0,
+    /** Hold a partial wake lock for the duration of a recording. */
+    val keepScreenOn: Boolean = false,
 ) {
     /** The profile/settings combination as a [RecordingProfile] request. */
     fun toProfile(): RecordingProfile = RecordingProfile(
@@ -60,6 +66,9 @@ object RecorderSettings {
     private const val KEY_AUDIO_MODE = "audio_mode"
     private const val KEY_ADAPTIVE = "adaptive_enabled"
     private const val KEY_FLOATING = "floating_controls"
+    private const val KEY_COUNTDOWN = "countdown_seconds"
+    private const val KEY_AUTOSTOP = "auto_stop_minutes"
+    private const val KEY_KEEP_SCREEN_ON = "keep_screen_on"
 
     val FPS_OPTIONS = listOf(24, 30, 60, 120)
     const val MIN_BITRATE_BPS = 1_000_000
@@ -82,6 +91,11 @@ object RecorderSettings {
             }.getOrDefault(defaults.audioMode),
             adaptiveEnabled = prefs.getBoolean(KEY_ADAPTIVE, defaults.adaptiveEnabled),
             floatingControls = prefs.getBoolean(KEY_FLOATING, defaults.floatingControls),
+            countdownSeconds = prefs.getInt(KEY_COUNTDOWN, defaults.countdownSeconds)
+                .coerceIn(0, 30),
+            autoStopMinutes = prefs.getInt(KEY_AUTOSTOP, defaults.autoStopMinutes)
+                .coerceIn(0, 600),
+            keepScreenOn = prefs.getBoolean(KEY_KEEP_SCREEN_ON, defaults.keepScreenOn),
         )
     }
 
@@ -95,6 +109,9 @@ object RecorderSettings {
             .putString(KEY_AUDIO_MODE, data.audioMode.name)
             .putBoolean(KEY_ADAPTIVE, data.adaptiveEnabled)
             .putBoolean(KEY_FLOATING, data.floatingControls)
+            .putInt(KEY_COUNTDOWN, data.countdownSeconds)
+            .putInt(KEY_AUTOSTOP, data.autoStopMinutes)
+            .putBoolean(KEY_KEEP_SCREEN_ON, data.keepScreenOn)
             .apply()
     }
 }
