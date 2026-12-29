@@ -91,10 +91,10 @@ class MuxerWriter(
         } catch (e: Exception) {
             null
         }
-        val csd0 = buf(MediaFormat.KEY_CSD_0) ?: return false
+        val csd0 = buf(KEY_CSD_0) ?: return false
         if (csd0.remaining() <= 0) return false
         if (format.getString(MediaFormat.KEY_MIME) == "video/avc") {
-            val csd1 = buf(MediaFormat.KEY_CSD_1) ?: return false
+            val csd1 = buf(KEY_CSD_1) ?: return false
             if (csd1.remaining() <= 0) return false
         }
         return true
@@ -109,8 +109,8 @@ class MuxerWriter(
         if (format.getString(MediaFormat.KEY_MIME) != "video/avc") return
         val spsPps = AnnexBConfig.extractAvcSpsPps(configData) ?: return
         val built = MediaFormat(format)
-        built.setByteBuffer(MediaFormat.KEY_CSD_0, ByteBuffer.wrap(spsPps.first))
-        built.setByteBuffer(MediaFormat.KEY_CSD_1, ByteBuffer.wrap(spsPps.second))
+        built.setByteBuffer(KEY_CSD_0, ByteBuffer.wrap(spsPps.first))
+        built.setByteBuffer(KEY_CSD_1, ByteBuffer.wrap(spsPps.second))
         videoFormat = built
         videoFormatAwaitingConfig = false
         tryStartLocked()
@@ -292,5 +292,11 @@ class MuxerWriter(
 
     companion object {
         const val MAX_PENDING_PER_TRACK = 900
+
+        // No public MediaFormat.KEY_CSD_* constants exist; the csd entries
+        // use these literal keys (documented in MediaCodec: encoder output
+        // formats carry "csd-0", "csd-1", ... ByteBuffer entries).
+        const val KEY_CSD_0 = "csd-0"
+        const val KEY_CSD_1 = "csd-1"
     }
 }
