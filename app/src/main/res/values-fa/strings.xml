@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ضبط‌کننده KIMIA</string>
+    <string name="app_subtitle">ضبط صفحه با اولویت عملکرد</string>
+
+    <string name="nav_home">ضبط</string>
+    <string name="nav_settings">تنظیمات</string>
+    <string name="nav_diagnostics">عیب‌یابی</string>
+
+    <string name="status_idle">آماده</string>
+    <string name="status_starting">در حال شروع…</string>
+    <string name="status_recording">در حال ضبط</string>
+    <string name="status_paused">مکث شده</string>
+    <string name="status_stopping">در حال توقف…</string>
+    <string name="status_error">خطا</string>
+
+    <string name="rec_start">شروع ضبط</string>
+    <string name="rec_stop">توقف</string>
+    <string name="rec_pause">مکث</string>
+    <string name="rec_resume">ادامه</string>
+
+    <string name="stat_resolution">رزولوشن</string>
+    <string name="stat_recording_fps">نرخ فریم ضبط</string>
+    <string name="stat_bitrate">نرخ بیت</string>
+    <string name="stat_codec">کدک</string>
+    <string name="stat_audio">صدا</string>
+    <string name="stat_storage_free">فضای خالی</string>
+    <string name="stat_thermal">وضعیت حرارتی</string>
+    <string name="stat_cpu">پردازنده (ضبط‌کننده)</string>
+    <string name="stat_memory">حافظه (ضبط‌کننده)</string>
+    <string name="stat_encoder_latency">تأخیر انکودر</string>
+    <string name="stat_dropped">فریم‌های حذف‌شده (تخمینی)</string>
+    <string name="stat_file_size">حجم فایل</string>
+    <string name="stat_game_fps">نرخ فریم بازی</string>
+    <string name="game_fps_unavailable">در دسترس نیست</string>
+    <string name="segment_label">بخش</string>
+
+    <string name="profile_performance">عملکرد</string>
+    <string name="profile_balanced">متعادل</string>
+    <string name="profile_gaming">گیمینگ</string>
+    <string name="profile_quality">کیفیت</string>
+    <string name="profile_custom">سفارشی</string>
+    <string name="profile_performance_desc">720p · ۶۰ فریم · ۸ Mbps — کمترین تأثیر بر بازی</string>
+    <string name="profile_balanced_desc">1080p · ۳۰ فریم · ۸ Mbps</string>
+    <string name="profile_gaming_desc">1080p · ۶۰ فریم · ۱۶ Mbps</string>
+    <string name="profile_quality_desc">1080p · ۶۰ فریم · ۲۴ Mbps</string>
+
+    <string name="settings_title">تنظیمات</string>
+    <string name="settings_profile">پروفایل ضبط</string>
+    <string name="settings_resolution">رزولوشن</string>
+    <string name="settings_fps">نرخ فریم</string>
+    <string name="settings_bitrate">نرخ بیت ویدیو</string>
+    <string name="settings_codec">کدک ویدیو</string>
+    <string name="settings_audio">صدا</string>
+    <string name="settings_performance_first">عملکرد اول (تطبیقی)</string>
+    <string name="settings_performance_first_desc">هنگام فشار حرارتی یا پردازنده، به‌صورت خودکار ابتدا نرخ بیت، سپس نرخ فریم و سپس رزولوشن را کاهش می‌دهد. بازی شما همیشه در اولویت است.</string>
+    <string name="settings_floating">کنترل‌های شناور</string>
+    <string name="settings_floating_desc">نمایش یک لایه کوچک با تایمر، مکث و توقف هنگام ضبط.</string>
+    <string name="settings_overlay_permission">اعطای مجوز لایه شناور</string>
+    <string name="settings_fps_cap_note">مقادیر پیش از شروع ضبط با انکودر سخت‌افزاری و نمایشگر شما اعتبارسنجی می‌شوند.</string>
+
+    <string name="resolution_device">دستگاه</string>
+    <string name="resolution_1080p">1080p</string>
+    <string name="resolution_720p">720p</string>
+    <string name="resolution_480p">480p</string>
+
+    <string name="codec_h264">H.264 (AVC)</string>
+    <string name="codec_h265">H.265 (HEVC)</string>
+    <string name="codec_h265_note">H.265 آزمایشی است: در دسترس بودن آن به انکودر دستگاه شما بستگی دارد.</string>
+
+    <string name="audio_off">خاموش</string>
+    <string name="audio_mic">میکروفون</string>
+    <string name="audio_internal">صدای داخلی</string>
+    <string name="audio_both">میکروفون + داخلی</string>
+
+    <string name="diagnostics_title">عیب‌یابی</string>
+    <string name="diag_device">دستگاه</string>
+    <string name="diag_encoder">انکودر سخت‌افزاری</string>
+    <string name="diag_native_engine">موتور بومی عملکرد</string>
+    <string name="diag_root">افزونه روت (اختیاری)</string>
+    <string name="diag_run_root_probe">اجرای بررسی su</string>
+    <string name="diag_logs">گزارش موتور</string>
+    <string name="diag_copy_stats">کپی آمار (JSON)</string>
+    <string name="diag_stats_copied">آمار در کلیپ‌بورد کپی شد</string>
+    <string name="diag_no_logs">هنوز گزارشی ثبت نشده است. برای دیدن رویدادهای موتور یک ضبط شروع کنید.</string>
+    <string name="diag_loading">در حال اندازه‌گیری…</string>
+
+    <string name="root_not_root">روت نشده (عادی)</string>
+    <string name="root_likely">نشانه‌های روت یافت شد</string>
+    <string name="root_confirmed">روت با بررسی تأیید شد</string>
+    <string name="root_status_note">روت هرگز لازم نیست. KIMIA فقط اطلاعات عیب‌یابی را می‌خواند و وضعیت سیستم را تغییر نمی‌دهد.</string>
+
+    <string name="thermal_none">هیچ</string>
+    <string name="thermal_light">کم</string>
+    <string name="thermal_moderate">متوسط</string>
+    <string name="thermal_severe">شدید</string>
+    <string name="thermal_critical">بحرانی</string>
+    <string name="thermal_emergency">اضطراری</string>
+    <string name="thermal_fatal">مرگبار</string>
+
+    <string name="error_permission_denied">مجوز ضبط صفحه رد شد. برای ضبط به اجازه شما نیاز است.</string>
+    <string name="error_audio_permission">مجوز میکروفون رد شد. ضبط بدون صدای میکروفون ادامه می‌یابد، یا آن را در تنظیمات اعطا کنید.</string>
+    <string name="error_overlay_permission">برای کنترل‌های شناور به مجوز لایه شناور نیاز است.</string>
+    <string name="error_recording_failed_fallback">برنامه‌ای برای پخش این ضبط در دسترس نیست.</string>
+
+    <string name="btn_view_recording">مشاهده آخرین ضبط</string>
+    <string name="btn_back">بازگشت</string>
+
+    <string name="home_game_fps_note">نرخ فریم بازی توسط این برنامه اندازه‌گیری نمی‌شود و هرگز ساختگی نیست. نرخ فریم ضبط بالا، نرخ خروجی خود ضبط‌کننده است.</string>
+    <string name="home_no_recording_yet">هنوز ضبطی انجام نشده است. ویدیوهای شما در Movies/KIMIA ذخیره می‌شوند.</string>
+
+    <string name="diag_selected">انتخاب‌شده</string>
+    <string name="diag_hardware">سخت‌افزاری</string>
+    <string name="diag_software">نرم‌افزاری</string>
+    <string name="diag_surface_input">ورودی Surface</string>
+    <string name="diag_display">نمایشگر</string>
+    <string name="diag_android_version">اندروید</string>
+    <string name="diag_cpu_cores">هسته‌های پردازنده</string>
+    <string name="diag_total_ram">حافظه کل</string>
+    <string name="diag_pressure">امتیاز فشار</string>
+    <string name="diag_native_fallback">کتابخانه بومی در دسترس نیست — جایگزین کاتلین فعال است</string>
+    <string name="diag_model">مدل</string>
+    <string name="diag_soc">چیپست</string>
+    <string name="diag_engine_version">نسخه موتور</string>
+    <string name="diag_clock_ticks">تیک ساعت/ثانیه</string>
+    <string name="diag_rss">RSS</string>
+    <string name="diag_hottest_zone">داغ‌ترین ناحیه حرارتی</string>
+</resources>

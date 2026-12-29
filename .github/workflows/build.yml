@@ -1,0 +1,47 @@
+name: build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install SDK packages (platform 34, build-tools, CMake, NDK)
+        run: |
+          sdkmanager "platforms;android-34" "build-tools;34.0.0" \
+                     "cmake;3.22.1" "ndk;26.3.11579264" "platform-tools"
+
+      - name: Host tests (native C++ engine + static validators)
+        run: ./scripts/run_host_tests.sh
+
+      - name: Unit tests + assemble debug APK
+        run: >-
+          ./gradlew
+          :performance:test
+          :root-extension:test
+          :recorder-core:testDebugUnitTest
+          :app:testDebugUnitTest
+          :app:assembleDebug
+          --stacktrace
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: kimia-screen-recorder-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Launcher foreground: a rounded "screen" with a record dot and a cyan
+  performance pulse, drawn vector-simple so it stays crisp at every density.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Screen outline -->
+    <path
+        android:fillColor="#151B26"
+        android:pathData="M28,30 h52 a6,6 0 0 1 6,6 v36 a6,6 0 0 1 -6,6 h-52 a6,6 0 0 1 -6,-6 v-36 a6,6 0 0 1 6,-6 z" />
+    <path
+        android:fillColor="#22D3EE"
+        android:pathData="M28,30 h52 a6,6 0 0 1 6,6 v4 h-64 v-4 a6,6 0 0 1 6,-6 z" />
+
+    <!-- Record dot -->
+    <path
+        android:fillColor="#FF3B30"
+        android:pathData="M54,44 m-7,0 a7,7 0 1,1 14,0 a7,7 0 1,1 -14,0" />
+
+    <!-- Performance pulse line -->
+    <path
+        android:pathData="M32,66 L44,66 L49,59 L58,71 L62,66 L76,66"
+        android:strokeWidth="3.2"
+        android:strokeColor="#22D3EE"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+
+    <!-- Stand -->
+    <path
+        android:fillColor="#2A3446"
+        android:pathData="M50,78 h8 v4 h-8 z M42,82 h24 v3 h-24 z" />
+</vector>

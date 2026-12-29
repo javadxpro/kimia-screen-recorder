@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">KIMIA Recorder</string>
+    <string name="app_subtitle">Performance-First Screen Recorder</string>
+
+    <string name="nav_home">Record</string>
+    <string name="nav_settings">Settings</string>
+    <string name="nav_diagnostics">Diagnostics</string>
+
+    <string name="status_idle">Ready</string>
+    <string name="status_starting">Starting…</string>
+    <string name="status_recording">Recording</string>
+    <string name="status_paused">Paused</string>
+    <string name="status_stopping">Stopping…</string>
+    <string name="status_error">Error</string>
+
+    <string name="rec_start">Start recording</string>
+    <string name="rec_stop">Stop</string>
+    <string name="rec_pause">Pause</string>
+    <string name="rec_resume">Resume</string>
+
+    <string name="stat_resolution">Resolution</string>
+    <string name="stat_recording_fps">Recording FPS</string>
+    <string name="stat_bitrate">Bitrate</string>
+    <string name="stat_codec">Codec</string>
+    <string name="stat_audio">Audio</string>
+    <string name="stat_storage_free">Free storage</string>
+    <string name="stat_thermal">Thermal</string>
+    <string name="stat_cpu">CPU (recorder)</string>
+    <string name="stat_memory">Memory (recorder)</string>
+    <string name="stat_encoder_latency">Encoder latency</string>
+    <string name="stat_dropped">Dropped frames (est.)</string>
+    <string name="stat_file_size">File size</string>
+    <string name="stat_game_fps">Game FPS</string>
+    <string name="game_fps_unavailable">Unavailable</string>
+    <string name="segment_label">Segment</string>
+
+    <string name="profile_performance">Performance</string>
+    <string name="profile_balanced">Balanced</string>
+    <string name="profile_gaming">Gaming</string>
+    <string name="profile_quality">Quality</string>
+    <string name="profile_custom">Custom</string>
+    <string name="profile_performance_desc">720p · 60 fps · 8 Mbps — lowest game impact</string>
+    <string name="profile_balanced_desc">1080p · 30 fps · 8 Mbps</string>
+    <string name="profile_gaming_desc">1080p · 60 fps · 16 Mbps</string>
+    <string name="profile_quality_desc">1080p · 60 fps · 24 Mbps</string>
+
+    <string name="settings_title">Settings</string>
+    <string name="settings_profile">Recording profile</string>
+    <string name="settings_resolution">Resolution</string>
+    <string name="settings_fps">Frame rate</string>
+    <string name="settings_bitrate">Video bitrate</string>
+    <string name="settings_codec">Video codec</string>
+    <string name="settings_audio">Audio</string>
+    <string name="settings_performance_first">Performance First (adaptive)</string>
+    <string name="settings_performance_first_desc">Automatically lowers bitrate, then FPS, then resolution when the device is under thermal or CPU pressure. Your game always comes first.</string>
+    <string name="settings_floating">Floating controls</string>
+    <string name="settings_floating_desc">Show a small overlay with timer, pause and stop while recording.</string>
+    <string name="settings_overlay_permission">Grant overlay permission</string>
+    <string name="settings_fps_cap_note">Values are validated against your hardware encoder and display before recording starts.</string>
+
+    <string name="resolution_device">Device</string>
+    <string name="resolution_1080p">1080p</string>
+    <string name="resolution_720p">720p</string>
+    <string name="resolution_480p">480p</string>
+
+    <string name="codec_h264">H.264 (AVC)</string>
+    <string name="codec_h265">H.265 (HEVC)</string>
+    <string name="codec_h265_note">H.265 is experimental: availability depends on your device encoder.</string>
+
+    <string name="audio_off">Off</string>
+    <string name="audio_mic">Microphone</string>
+    <string name="audio_internal">Internal audio</string>
+    <string name="audio_both">Mic + Internal</string>
+
+    <string name="diagnostics_title">Diagnostics</string>
+    <string name="diag_device">Device</string>
+    <string name="diag_encoder">Hardware encoder</string>
+    <string name="diag_native_engine">Native performance engine</string>
+    <string name="diag_root">Root extension (optional)</string>
+    <string name="diag_run_root_probe">Run su probe</string>
+    <string name="diag_logs">Engine log</string>
+    <string name="diag_copy_stats">Copy stats (JSON)</string>
+    <string name="diag_stats_copied">Stats copied to clipboard</string>
+    <string name="diag_no_logs">No log lines yet. Start a recording to see engine events.</string>
+    <string name="diag_loading">Measuring…</string>
+
+    <string name="root_not_root">Not rooted (normal)</string>
+    <string name="root_likely">Root indicators found</string>
+    <string name="root_confirmed">Root confirmed by probe</string>
+    <string name="root_status_note">Root is never required. KIMIA only reads diagnostics; it never modifies system state.</string>
+
+    <string name="thermal_none">None</string>
+    <string name="thermal_light">Light</string>
+    <string name="thermal_moderate">Moderate</string>
+    <string name="thermal_severe">Severe</string>
+    <string name="thermal_critical">Critical</string>
+    <string name="thermal_emergency">Emergency</string>
+    <string name="thermal_fatal">Fatal</string>
+
+    <string name="error_permission_denied">Screen-capture permission was denied. Recording needs your consent.</string>
+    <string name="error_audio_permission">Microphone permission was denied. Recording will continue without microphone audio, or grant it in Settings.</string>
+    <string name="error_overlay_permission">Overlay permission is needed for floating controls.</string>
+    <string name="error_recording_failed_fallback">No app available to play this recording.</string>
+
+    <string name="btn_view_recording">View last recording</string>
+    <string name="btn_back">Back</string>
+
+    <string name="home_game_fps_note">Game FPS is not measured by this app and is never faked. Recording FPS above is the recorder\'s own output rate.</string>
+    <string name="home_no_recording_yet">No recording yet. Your videos are saved to Movies/KIMIA.</string>
+
+    <string name="diag_selected">Selected</string>
+    <string name="diag_hardware">Hardware</string>
+    <string name="diag_software">Software</string>
+    <string name="diag_surface_input">Surface input</string>
+    <string name="diag_display">Display</string>
+    <string name="diag_android_version">Android</string>
+    <string name="diag_cpu_cores">CPU cores</string>
+    <string name="diag_total_ram">Total RAM</string>
+    <string name="diag_pressure">Pressure score</string>
+    <string name="diag_native_fallback">Native library unavailable — Kotlin fallback active</string>
+    <string name="diag_model">Model</string>
+    <string name="diag_soc">SoC</string>
+    <string name="diag_engine_version">Engine version</string>
+    <string name="diag_clock_ticks">Clock ticks/sec</string>
+    <string name="diag_rss">RSS</string>
+    <string name="diag_hottest_zone">Hottest thermal zone</string>
+</resources>

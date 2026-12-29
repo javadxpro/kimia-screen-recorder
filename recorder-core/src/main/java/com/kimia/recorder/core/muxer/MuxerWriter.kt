@@ -1,0 +1,229 @@
+package com.kimia.recorder.core.muxer
+
+import android.media.MediaCodec
+import android.media.MediaFormat
+import android.media.MediaMuxer
+import java.io.FileDescriptor
+import java.nio.ByteBuffer
+import java.util.concurrent.atomic.AtomicBoolean
+
+/**
+ * Owns the MP4 [MediaMuxer] for one segment.
+ *
+ * MediaMuxer rules handled here:
+ *  - tracks can only be added before start(), so the muxer starts only when
+ *    the video format is known AND every expected audio slot has either
+ *    produced a format or been marked failed;
+ *  - samples produced before that moment (the encoder emits its config
+ *    sample immediately) are buffered in bounded per-track queues and flushed
+ *    in order on start - dropping them would corrupt the file;
+ *  - writeSampleData is called under one lock (MediaMuxer is not thread-safe)
+ *    with a ByteBuffer per sample;
+ *  - stop() is called at most once and only if start() happened with at
+ *    least one video sample - otherwise the file is (correctly) declared
+ *    invalid by the caller.
+ *
+ * Buffering is bounded: if the muxer cannot start within the queue capacity
+ * (a broken encoder that never reports a format), oldest non-config samples
+ * are dropped rather than growing memory without limit.
+ */
+class MuxerWriter(
+    fileDescriptor: FileDescriptor,
+    private val expectedAudioSlots: Int,
+) {
+    private val muxer = MediaMuxer(fileDescriptor, MediaMuxer.OutputFormat.MUXED_MP4)
+    private val lock = Any()
+
+    private var videoFormat: MediaFormat? = null
+    private val audioFormats = arrayOfNulls<MediaFormat>(maxOf(expectedAudioSlots, 0))
+    private val audioResolved = BooleanArray(maxOf(expectedAudioSlots, 0))
+
+    private var videoTrackIndex = -1
+    private val audioTrackIndices = IntArray(maxOf(expectedAudioSlots, 0)) { -1 }
+
+    @Volatile
+    private var started = false
+    private val stopped = AtomicBoolean(false)
+
+    @Volatile
+    var videoSamplesWritten: Long = 0
+        private set
+
+    @Volatile
+    var audioSamplesWritten: Long = 0
+        private set
+
+    @Volatile
+    var bytesWritten: Long = 0
+        private set
+
+    @Volatile
+    var droppedSamples: Long = 0
+        private set
+
+    private data class PendingSample(val data: ByteArray, val ptsUs: Long, val flags: Int)
+
+    private val pendingVideo = ArrayDeque<PendingSample>()
+    private val pendingAudio = Array(expectedAudioSlots.coerceAtLeast(0)) { ArrayDeque<PendingSample>() }
+
+    fun setVideoFormat(format: MediaFormat) {
+        synchronized(lock) {
+            if (videoFormat == null) {
+                videoFormat = format
+                tryStartLocked()
+            }
+        }
+    }
+
+    fun setAudioFormat(slot: Int, format: MediaFormat) {
+        if (slot !in audioFormats.indices) return
+        synchronized(lock) {
+            if (audioFormats[slot] == null) {
+                audioFormats[slot] = format
+                audioResolved[slot] = true
+                tryStartLocked()
+            }
+        }
+    }
+
+    /** Audio slot will never produce a format (source unavailable/failed). */
+    fun markAudioFailed(slot: Int) {
+        if (slot !in audioFormats.indices) return
+        synchronized(lock) {
+            audioResolved[slot] = true
+            tryStartLocked()
+        }
+    }
+
+    private fun tryStartLocked() {
+        if (started || stopped.get()) return
+        val video = videoFormat ?: return
+        if (audioResolved.any { !it }) return
+
+        videoTrackIndex = muxer.addTrack(video)
+        for (slot in audioFormats.indices) {
+            val format = audioFormats[slot]
+            if (format != null) {
+                audioTrackIndices[slot] = muxer.addTrack(format)
+            }
+        }
+        muxer.start()
+        started = true
+
+        // Flush buffered samples in arrival order.
+        for (pending in pendingVideo.toList()) writeSampleLocked(videoTrackIndex, pending, isVideo = true)
+        pendingVideo.clear()
+        for (slot in pendingAudio.indices) {
+            val track = audioTrackIndices[slot]
+            if (track >= 0) {
+                for (pending in pendingAudio[slot].toList()) writeSampleLocked(track, pending, isVideo = false)
+            }
+            pendingAudio[slot].clear()
+        }
+    }
+
+    fun writeVideo(data: ByteArray, ptsUs: Long, flags: Int) {
+        // Config samples carry no presentation data of their own for the muxer
+        // (they describe the stream); MediaMuxer accepts them, and dropping
+        // one would lose SPS/PPS on some encoders, so they are kept. All other
+        // samples follow the same path.
+        synchronized(lock) {
+            if (stopped.get()) return
+            val pending = PendingSample(data, ptsUs, flags)
+            if (!started) {
+                enqueueBounded(pendingVideo, pending)
+                return
+            }
+            writeSampleLocked(videoTrackIndex, pending, isVideo = true)
+        }
+    }
+
+    fun writeAudio(slot: Int, data: ByteArray, ptsUs: Long, flags: Int) {
+        if (slot !in audioFormats.indices) return
+        synchronized(lock) {
+            if (stopped.get()) return
+            val pending = PendingSample(data, ptsUs, flags)
+            if (!started) {
+                enqueueBounded(pendingAudio[slot], pending)
+                return
+            }
+            val track = audioTrackIndices[slot]
+            if (track < 0) {
+                droppedSamples++
+                return
+            }
+            writeSampleLocked(track, pending, isVideo = false)
+        }
+    }
+
+    private fun enqueueBounded(queue: ArrayDeque<PendingSample>, sample: PendingSample) {
+        if (queue.size >= MAX_PENDING_PER_TRACK) {
+            // Drop the oldest droppable (non-config) sample.
+            val iterator = queue.iterator()
+            var removed = false
+            while (iterator.hasNext()) {
+                val candidate = iterator.next()
+                if (candidate.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG == 0) {
+                    queue.remove(candidate)
+                    removed = true
+                    break
+                }
+            }
+            if (!removed) queue.removeFirstOrNull()
+            droppedSamples++
+        }
+        queue.addLast(sample)
+    }
+
+    private fun writeSampleLocked(trackIndex: Int, sample: PendingSample, isVideo: Boolean) {
+        if (trackIndex < 0) {
+            droppedSamples++
+            return
+        }
+        try {
+            val bufferInfo = android.media.MediaMuxer.BufferInfo().apply {
+                offset = 0
+                size = sample.data.size
+                presentationTimeUs = sample.ptsUs
+                flags = sample.flags
+            }
+            muxer.writeSampleData(trackIndex, ByteBuffer.wrap(sample.data), bufferInfo)
+            if (isVideo) {
+                if (sample.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG == 0) videoSamplesWritten++
+            } else {
+                if (sample.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG == 0) audioSamplesWritten++
+            }
+            bytesWritten += sample.data.size
+        } catch (e: Exception) {
+            // IllegalStateException (track not started) and friends: count and
+            // move on. One bad sample must not kill a 30-minute recording.
+            droppedSamples++
+        }
+    }
+
+    val isStarted: Boolean get() = started
+
+    /**
+     * Finalizes the file. Returns true only when a muxer was started and at
+     * least one real video sample was written - the caller's publish/discard
+     * decision. Idempotent.
+     */
+    fun stop(): Boolean {
+        if (!stopped.compareAndSet(false, true)) return started && videoSamplesWritten > 0
+        synchronized(lock) {
+            if (!started) return false
+            return try {
+                muxer.stop()
+                videoSamplesWritten > 0
+            } catch (e: Exception) {
+                // stop() throws when nothing was ever written ("Muxer is
+                // stopped" / no samples). Treat as invalid output.
+                false
+            }
+        }
+    }
+
+    companion object {
+        const val MAX_PENDING_PER_TRACK = 900
+    }
+}
