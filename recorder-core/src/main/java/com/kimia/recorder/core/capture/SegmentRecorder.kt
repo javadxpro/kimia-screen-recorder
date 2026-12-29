@@ -304,13 +304,18 @@ class SegmentRecorder(
     fun pause() {
         if (!running.get() || !paused.compareAndSet(false, true)) return
         sync?.beginPause(SystemClock.elapsedRealtimeNanos())
+        // Stop frames at the source, then flush/reset the encoder.
+        virtualDisplay?.setSurface(null)
         videoEncoder?.pause()
         listener.onLog("Paused")
     }
 
     fun resume() {
         if (!running.get() || !paused.compareAndSet(true, false)) return
+        // Clear the encoder's drop gate BEFORE re-attaching the surface, so
+        // the first post-resume keyframe is written, not dropped.
         videoEncoder?.resume()
+        virtualDisplay?.setSurface(videoEncoder?.surface)
         sync?.endPause(SystemClock.elapsedRealtimeNanos())
         listener.onLog("Resumed")
     }

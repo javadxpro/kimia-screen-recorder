@@ -72,7 +72,7 @@ object EncoderDiscovery {
                 maxHeight = videoCaps?.supportedHeights?.upper ?: 0,
                 bitRateMinBps = videoCaps?.bitrateRange?.lower ?: 0,
                 bitRateMaxBps = videoCaps?.bitrateRange?.upper ?: 0,
-                frameRateMax = videoCaps?.supportedFrameRates?.upper ?: 0.0,
+                frameRateMax = (videoCaps?.supportedFrameRates?.upper ?: 0).toDouble(),
                 profileLevels = caps.profileLevels.map { "p${it.profile}/l${it.level}" },
             )
         }

@@ -43,6 +43,9 @@ class VideoEncoder(
 
     private val running = AtomicBoolean(false)
     private val eosRequested = AtomicBoolean(false)
+
+    /** True between [pause] and [resume]; media samples are dropped meanwhile. */
+    private val paused = AtomicBoolean(false)
     private var codec: MediaCodec? = null
     private var drainThread: Thread? = null
 
@@ -82,7 +85,7 @@ class VideoEncoder(
             setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 1)
             setInteger(
                 MediaFormat.KEY_BITRATE_MODE,
-                MediaCodecInfo.CodecProfileLevel.BITRATE_MODE_VBR,
+                MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_VBR,
             )
             // Prefer low-latency operation where the platform supports the key.
             // KEY_LATENCY exists since API 30; values are encoder-dependent and
@@ -141,7 +144,14 @@ class VideoEncoder(
                     if (index >= 0) {
                         updateLatencyEma(waitMs)
                         val outBuffer = codec.getOutputBuffer(index)
-                        if (outBuffer != null && info.size > 0) {
+                        // While paused, media samples are dropped (pause()
+                        // flush()es the codec, so the first sample after
+                        // resume is a fresh keyframe and the file's reference
+                        // chain stays valid). Codec-config samples are always
+                        // forwarded: they carry no timeline position.
+                        val dropForPause = paused.get() &&
+                            (info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG) == 0
+                        if (outBuffer != null && info.size > 0 && !dropForPause) {
                             val data = ByteArray(info.size)
                             outBuffer.position(info.offset)
                             outBuffer.limit(info.offset + info.size)
@@ -195,25 +205,30 @@ class VideoEncoder(
         }
     }
 
+    /**
+     * Pauses output. MediaCodec has no pause()/resume(): [pause] flush()es
+     * the codec (documented reset to initial state - pending input/output
+     * discarded, next output is a fresh config + keyframe) and samples
+     * emitted while paused are dropped by the drain loop. The caller also
+     * detaches the VirtualDisplay surface while paused so no new frames
+     * are encoded at all. Timestamps after resume are reconciled by
+     * TimestampSync's pause offset.
+     */
     fun pause() {
-        // Timestamps while paused are reconciled by TimestampSync; frames
-        // arriving during pause are dropped by the paused encoder.
+        paused.set(true)
         try {
-            codec?.pause()
+            codec?.flush()
         } catch (e: Exception) {
-            // A few OEM encoders throw on pause with Surface input. The sync
-            // layer still discards audio meanwhile; video frames already in
-            // the encoder queue are encoded with shifted timestamps - the
-            // pause offset in TimestampSync keeps the timeline continuous.
+            // Some OEM encoders reject flush() with Surface input. The drop
+            // gate in the drain loop still keeps paused samples out of the
+            // file; worst case is a glitch until the next IDR (the format
+            // uses a 1s I-frame interval).
         }
     }
 
+    /** Resumes output; the encoder produces a fresh keyframe first. */
     fun resume() {
-        try {
-            codec?.resume()
-        } catch (e: Exception) {
-            // See pause().
-        }
+        paused.set(false)
     }
 
     /**

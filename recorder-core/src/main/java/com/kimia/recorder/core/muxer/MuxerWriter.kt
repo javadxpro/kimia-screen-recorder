@@ -31,7 +31,7 @@ class MuxerWriter(
     fileDescriptor: FileDescriptor,
     private val expectedAudioSlots: Int,
 ) {
-    private val muxer = MediaMuxer(fileDescriptor, MediaMuxer.OutputFormat.MUXED_MP4)
+    private val muxer = MediaMuxer(fileDescriptor, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
     private val lock = Any()
 
     private var videoFormat: MediaFormat? = null
