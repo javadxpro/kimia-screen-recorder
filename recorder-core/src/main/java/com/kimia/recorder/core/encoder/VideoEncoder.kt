@@ -82,7 +82,7 @@ class VideoEncoder(
             setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 1)
             setInteger(
                 MediaFormat.KEY_BITRATE_MODE,
-                MediaCodecInfo.CodecCapabilities.BITRATE_MODE_VBR,
+                MediaCodecInfo.CodecProfileLevel.BITRATE_MODE_VBR,
             )
             // Prefer low-latency operation where the platform supports the key.
             // KEY_LATENCY exists since API 30; values are encoder-dependent and
@@ -174,7 +174,10 @@ class VideoEncoder(
     /** Live bitrate change (no segment restart). No-op if the codec rejects it. */
     fun setBitRate(bitrateBps: Int) {
         try {
-            val params = Bundle().apply { putInt(MediaFormat.KEY_VIDEO_BIT_RATE, bitrateBps) }
+            // The format key is KEY_BIT_RATE (there is no KEY_VIDEO_BIT_RATE
+            // in the platform); setParameters with that key is the documented
+            // way to retarget encoder bitrate live.
+            val params = Bundle().apply { putInt(MediaFormat.KEY_BIT_RATE, bitrateBps) }
             codec?.setParameters(params)
         } catch (e: Exception) {
             // Some encoders accept only a subset of dynamic parameters.

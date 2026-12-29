@@ -50,7 +50,7 @@ class AudioEncoder(
 
     fun start() {
         val format = MediaFormat.createAudioFormat(
-            MediaFormat.MIMETYPE_AUDIO_AAC_LATM,
+            MediaFormat.MIMETYPE_AUDIO_AAC, // LC profile, raw blocks (no LATM framing)
             sampleRateHz,
             channelCount,
         ).apply {
@@ -61,7 +61,7 @@ class AudioEncoder(
             setInteger(MediaFormat.KEY_BIT_RATE, bitRateBps)
             setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, 8192)
         }
-        val created = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_AUDIO_AAC_LATM)
+        val created = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_AUDIO_AAC)
         codec = created
         created.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
         created.start()

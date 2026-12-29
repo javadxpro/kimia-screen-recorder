@@ -77,7 +77,7 @@ object EncoderDiscovery {
             )
         }
         return out.sortedWith(
-            compareByDescending<EncoderCandidate> { it.hardwareAccelerated }
+            compareByDescending<EncoderCandidate> { if (it.hardwareAccelerated) 1 else 0 }
                 .thenByDescending { it.surfaceInput }
                 .thenByDescending { preferenceScore(it.name) },
         )
