@@ -166,3 +166,16 @@ on-device recording works — §4 remains the gate for that.
    load if thermals rise (watch pressure/degradation fields).
 8. Run benchmarks A/B/C (`benchmarks/README.md`) and regenerate
    `benchmarks/BENCHMARK_REPORT.md` from real data.
+
+## 5. UI overhaul verification (2026-12-29)
+
+Design-system + interaction overhaul (docs/UI_OVERHAUL.md), integrated into
+the existing app; recording engine untouched except control-plane additions
+(pre-record countdown phase, auto-stop timer, optional wake lock, overlay
+collapse). CI run 52508030342 green: host suites, all Gradle unit tests,
+:app:assembleDebug (APK artifact 10,797,206 bytes). No device/emulator was
+available here, so no screenshots or on-device frame-time/memory numbers
+exist for the new UI — see UI_OVERHAUL.md section 7 for what remains to be
+captured/measured on the POCO X3 Pro. Earlier feature checkpoint (recordings
+library, countdown, auto-stop, keep-awake, low-storage guard) shipped in
+cac396c and is included in this build.

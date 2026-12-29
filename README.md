@@ -88,6 +88,7 @@ Phases per the project brief. "Host-verified" = compiled & executed in
 the build sandbox (§TEST_REPORT); "device-pending" = code complete and
 reviewed, awaiting the physical POCO X3 Pro (none was available during
 development — see [`docs/TEST_REPORT.md`](docs/TEST_REPORT.md)).
+- [`docs/UI_OVERHAUL.md`](docs/UI_OVERHAUL.md) — UI design system, motion, performance engineering, limitations
 
 | Phase | Scope | Status |
 |---|---|---|
