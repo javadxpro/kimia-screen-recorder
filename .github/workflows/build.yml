@@ -45,15 +45,65 @@ jobs:
       - name: Host tests (native C++ engine + static validators)
         run: ./scripts/run_host_tests.sh
 
-      - name: Unit tests + assemble debug APK
-        run: >-
-          ./gradlew
-          :performance:test
-          :root-extension:test
-          :recorder-core:testDebugUnitTest
-          :app:testDebugUnitTest
-          :app:assembleDebug
-          --stacktrace
+      - name: Unit tests
+        run: |
+          set -o pipefail
+          ./gradlew :performance:test :root-extension:test \
+                    :recorder-core:testDebugUnitTest :app:testDebugUnitTest \
+                    --stacktrace 2>&1 | tee /tmp/gradle-tests.log
+
+      - name: Assemble debug APK
+        run: |
+          set -o pipefail
+          ./gradlew :app:assembleDebug --stacktrace 2>&1 | tee /tmp/gradle-assemble.log
+
+      # Turns compiler/build errors into GitHub annotations so failures are
+      # diagnosable from the checks API even where raw job logs are not
+      # reachable. Also uploads the full Gradle logs as an artifact.
+      - name: Surface build errors
+        if: failure()
+        run: |
+          python3 - <<'PY'
+          import re, pathlib
+          patterns = [
+              re.compile(r"^e: file:///(.+?):(\d+):(\d+): (.*)$"),
+              re.compile(r"^e: (.+?):(\d+):(\d+): (.*)$"),
+              re.compile(r"^(.+?\.kt):(\d+):(\d+): error: (.*)$"),
+              re.compile(r"^(FAILURE:.*)$"),
+              re.compile(r"^(\* What went wrong:.*)$"),
+              re.compile(r"^(.*error:.*)$"),
+          ]
+          emitted = 0
+          for log in ("/tmp/gradle-tests.log", "/tmp/gradle-assemble.log"):
+              p = pathlib.Path(log)
+              if not p.exists():
+                  continue
+              for line in p.read_text(errors="replace").splitlines():
+                  if emitted >= 25:
+                      break
+                  for i, pat in enumerate(patterns):
+                      m = pat.match(line.strip())
+                      if not m:
+                          continue
+                      g = m.groups()
+                      if i <= 2 and len(g) == 4:
+                          print(f"::error file={g[0]},line={g[1]},col={g[2]}::{g[3]}")
+                      else:
+                          print(f"::error::{line.strip()}")
+                      emitted += 1
+                      break
+          print(f"Surfaced {emitted} error annotation(s).")
+          PY
+
+      - name: Upload Gradle logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gradle-logs
+          path: |
+            /tmp/gradle-tests.log
+            /tmp/gradle-assemble.log
+          if-no-files-found: ignore
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
