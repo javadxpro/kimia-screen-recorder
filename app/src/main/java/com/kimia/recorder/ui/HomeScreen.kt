@@ -8,6 +8,23 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.animateIntAsState
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.material3.TextButton
+import com.kimia.recorder.ui.components.CountdownRing
+import com.kimia.recorder.ui.components.GlassCard
+import com.kimia.recorder.ui.components.KimiaMotion
+import com.kimia.recorder.ui.components.KimiaSectionTitle
+import com.kimia.recorder.ui.components.rememberKimiaHaptics
+import com.kimia.recorder.ui.components.rememberReducedMotion
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -66,6 +83,9 @@ fun HomeScreen(
     onPauseToggle: () -> Unit,
     onProfileSelected: (RecordingProfile) -> Unit,
     onViewLastRecording: () -> Unit,
+    recordings: List<RecordingItem> = emptyList(),
+    onOpenRecordings: () -> Unit = {},
+    onRefreshRecordings: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val recording = state.phase == RecorderPhase.RECORDING
@@ -73,6 +93,9 @@ fun HomeScreen(
     val countingDown = state.phase == RecorderPhase.COUNTDOWN
     val active = recording || paused
     val stats = state.stats
+
+    // Keep the recent-recordings strip fresh on entry and after each save.
+    LaunchedEffect(Unit, state.lastOutputName) { onRefreshRecordings() }
     // Before the first segment, LiveStats carries no audio info: show the
     // configured mode instead of the placeholder default.
     val audioText = if (stats.width > 0) stats.audioStatus else audioModeLabel(settings.audioMode)
@@ -128,16 +151,26 @@ fun HomeScreen(
 
         Spacer(Modifier.height(26.dp))
 
-        // Elapsed timer (tabular mono so digits do not jitter).
-        Text(
-            text = if (countingDown) state.countdownRemaining.toString()
-            else Formatters.elapsed(stats.elapsedUs),
-            fontFamily = FontFamily.Monospace,
-            fontWeight = FontWeight.Bold,
-            fontSize = 44.sp,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth(),
-        )
+        // Elapsed timer (tabular mono so digits do not jitter); during the
+        // pre-record countdown a finite progress ring replaces the number.
+        if (countingDown) {
+            Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                CountdownRing(
+                    remaining = state.countdownRemaining,
+                    total = state.countdownTotal,
+                    reduced = rememberReducedMotion(),
+                )
+            }
+        } else {
+            Text(
+                text = Formatters.elapsed(stats.elapsedUs),
+                fontFamily = FontFamily.Monospace,
+                fontWeight = FontWeight.Bold,
+                fontSize = 44.sp,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
         Text(
             text = state.configSummary ?: settingsSummary(settings),
             style = MaterialTheme.typography.bodyMedium,
@@ -279,10 +312,7 @@ fun HomeScreen(
         Spacer(Modifier.height(18.dp))
         val lastOutputName = state.lastOutputName
         if (lastOutputName != null) {
-            Card(
-                colors = CardDefaults.cardColors(containerColor = KimiaColors.SurfaceRaised),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
+            GlassCard(modifier = Modifier.fillMaxWidth()) {
                 Row(
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -306,6 +336,40 @@ fun HomeScreen(
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth(),
             )
+        }
+
+        if (recordings.isNotEmpty()) {
+            Spacer(Modifier.height(18.dp))
+            KimiaSectionTitle(text = stringResource(R.string.recent_recordings))
+            recordings.take(3).forEach { item ->
+                GlassCard(
+                    onClick = onOpenRecordings,
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = item.name,
+                            style = MaterialTheme.typography.bodySmall,
+                            fontFamily = FontFamily.Monospace,
+                            maxLines = 1,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Text(
+                            text = Formatters.fileMb(item.sizeBytes),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+            Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
+                TextButton(onClick = onOpenRecordings) {
+                    Text(stringResource(R.string.view_all_recordings))
+                }
+            }
         }
 
         Spacer(Modifier.height(28.dp))
@@ -349,43 +413,87 @@ private fun StatusPill(phase: RecorderPhase) {
 
 @Composable
 private fun RecordButton(active: Boolean, paused: Boolean, onClick: () -> Unit) {
-    val ringColor = if (active) KimiaColors.RecordingRed else KimiaColors.Accent
+    val reduced = rememberReducedMotion()
+    val haptics = rememberKimiaHaptics()
+    val ringTarget = if (active) KimiaColors.RecordingRed else KimiaColors.Accent
+    val ringColor by animateColorAsState(
+        targetValue = ringTarget,
+        animationSpec = KimiaMotion.colorSpec(reduced),
+        label = "ringColor",
+    )
+    val fillColor by animateColorAsState(
+        targetValue = if (active) KimiaColors.RecordingRed else Color.Transparent,
+        animationSpec = KimiaMotion.colorSpec(reduced),
+        label = "fillColor",
+    )
+    // Functional status pulse only: one alpha value on one border draw while
+    // recording; static ring in every other state (and under reduced motion).
     val infinite = rememberInfiniteTransition(label = "recordPulse")
     val pulseAlpha by infinite.animateFloat(
-        initialValue = 0.35f,
+        initialValue = if (reduced) 1f else 0.35f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(tween(900), RepeatMode.Reverse),
         label = "pulseAlpha",
+    )
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed) 0.93f else 1f,
+        animationSpec = KimiaMotion.pressSpec(reduced),
+        label = "pressScale",
+    )
+    // Circle (idle) morphs to a rounded square (recording): a single
+    // interruptible spring on state change, never a continuous animation.
+    val cornerPercent by animateIntAsState(
+        targetValue = if (active) 22 else 50,
+        animationSpec = KimiaMotion.morphSpec(reduced),
+        label = "cornerMorph",
     )
     val description = stringResource(if (active) R.string.rec_stop else R.string.rec_start)
 
     Box(
         modifier = Modifier
             .size(178.dp)
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
             .border(3.dp, ringColor.copy(alpha = if (active) pulseAlpha else 1f), CircleShape)
             .semantics {
                 this.role = Role.Button
                 this.contentDescription = description
             }
-            .clickable(role = Role.Button, onClickLabel = description) { onClick() },
+            .clickable(
+                interactionSource = interactionSource,
+                role = Role.Button,
+                onClickLabel = description,
+            ) {
+                haptics(HapticFeedbackType.LongPress)
+                onClick()
+            },
         contentAlignment = Alignment.Center,
     ) {
         Box(
             modifier = Modifier
                 .size(118.dp)
-                .background(
-                    color = if (active) KimiaColors.RecordingRed else Color.Transparent,
-                    shape = CircleShape,
-                )
-                .border(2.dp, ringColor, CircleShape)
+                .background(fillColor, RoundedCornerShape(percent = cornerPercent))
+                .border(2.dp, ringColor, RoundedCornerShape(percent = cornerPercent))
                 .alpha(if (paused) 0.55f else 1f),
             contentAlignment = Alignment.Center,
         ) {
-            Text(
-                text = if (active) "■" else "●",
-                color = if (active) Color.White else KimiaColors.RecordingRed,
-                fontSize = 40.sp,
-            )
+            if (active) {
+                Box(
+                    Modifier
+                        .size(34.dp)
+                        .background(Color.White, RoundedCornerShape(6.dp)),
+                )
+            } else {
+                Box(
+                    Modifier
+                        .size(44.dp)
+                        .background(KimiaColors.RecordingRed, CircleShape),
+                )
+            }
         }
     }
 }
@@ -407,10 +515,7 @@ private fun StatRow(left: StatCardData, right: StatCardData) {
 
 @Composable
 private fun StatCard(data: StatCardData, modifier: Modifier = Modifier) {
-    Card(
-        colors = CardDefaults.cardColors(containerColor = KimiaColors.Surface),
-        modifier = modifier.height(78.dp),
-    ) {
+    GlassCard(modifier = modifier.height(78.dp)) {
         Column(
             modifier = Modifier
                 .fillMaxSize()

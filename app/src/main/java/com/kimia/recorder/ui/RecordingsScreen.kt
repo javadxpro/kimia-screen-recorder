@@ -1,28 +1,39 @@
 package com.kimia.recorder.ui
 
+import android.content.Context
 import android.content.Intent
+import android.media.MediaMetadataRetriever
+import android.net.Uri
 import android.widget.Toast
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -30,23 +41,35 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import com.kimia.recorder.R
+import com.kimia.recorder.ui.components.GlassCard
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
+private enum class RecordingSort { NEWEST, OLDEST, LARGEST, NAME }
+
 /**
- * Recordings library: every file under Movies/KIMIA with open/share/delete.
- * Reloads on entry so freshly saved (or externally deleted) files appear.
+ * Recordings library: every file under Movies/KIMIA with thumbnail, open,
+ * share, delete, search and sorting. Reloads on entry; thumbnails load on
+ * IO and only for visible rows (LazyColumn), so off-screen rows cost nothing.
  */
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun RecordingsScreen(
     viewModel: RecorderViewModel,
@@ -55,8 +78,21 @@ fun RecordingsScreen(
     val recordings by viewModel.recordings.collectAsState()
     val context = LocalContext.current
     var pendingDelete by remember { mutableStateOf<RecordingItem?>(null) }
+    var query by remember { mutableStateOf("") }
+    var sort by remember { mutableStateOf(RecordingSort.NEWEST) }
 
     LaunchedEffect(Unit) { viewModel.refreshRecordings() }
+
+    val visible = remember(recordings, query, sort) {
+        val filtered = if (query.isBlank()) recordings
+        else recordings.filter { it.name.contains(query, ignoreCase = true) }
+        when (sort) {
+            RecordingSort.NEWEST -> filtered.sortedByDescending { it.dateAddedSec }
+            RecordingSort.OLDEST -> filtered.sortedBy { it.dateAddedSec }
+            RecordingSort.LARGEST -> filtered.sortedByDescending { it.sizeBytes }
+            RecordingSort.NAME -> filtered.sortedBy { it.name }
+        }
+    }
 
     Column(
         modifier = modifier
@@ -69,8 +105,26 @@ fun RecordingsScreen(
             style = MaterialTheme.typography.titleMedium,
         )
         Spacer(Modifier.height(10.dp))
+        OutlinedTextField(
+            value = query,
+            onValueChange = { query = it },
+            placeholder = { Text(stringResource(R.string.recordings_search_hint)) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Spacer(Modifier.height(10.dp))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            RecordingSort.values().forEach { option ->
+                FilterChip(
+                    selected = sort == option,
+                    onClick = { sort = option },
+                    label = { Text(stringResource(sortLabelRes(option))) },
+                )
+            }
+        }
+        Spacer(Modifier.height(12.dp))
 
-        if (recordings.isEmpty()) {
+        if (visible.isEmpty()) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Text(
                     text = stringResource(R.string.recordings_empty),
@@ -83,40 +137,11 @@ fun RecordingsScreen(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.fillMaxSize(),
             ) {
-                items(recordings, key = { it.uri }) { item ->
+                items(visible, key = { it.uri }) { item ->
                     RecordingRow(
                         item = item,
-                        onOpen = {
-                            try {
-                                val view = Intent(Intent.ACTION_VIEW).apply {
-                                    setDataAndType(item.uri, "video/mp4")
-                                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                                }
-                                context.startActivity(view)
-                            } catch (e: Exception) {
-                                Toast.makeText(
-                                    context,
-                                    R.string.recordings_open_failed,
-                                    Toast.LENGTH_SHORT,
-                                ).show()
-                            }
-                        },
-                        onShare = {
-                            try {
-                                val share = Intent(Intent.ACTION_SEND).apply {
-                                    type = "video/mp4"
-                                    putExtra(Intent.EXTRA_STREAM, item.uri)
-                                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                                }
-                                context.startActivity(Intent.createChooser(share, null))
-                            } catch (e: Exception) {
-                                Toast.makeText(
-                                    context,
-                                    R.string.recordings_open_failed,
-                                    Toast.LENGTH_SHORT,
-                                ).show()
-                            }
-                        },
+                        onOpen = { openRecording(context, item) },
+                        onShare = { shareRecording(context, item) },
                         onDelete = { pendingDelete = item },
                     )
                 }
@@ -159,14 +184,39 @@ private fun RecordingRow(
     onShare: () -> Unit,
     onDelete: () -> Unit,
 ) {
-    Card(
-        colors = CardDefaults.cardColors(containerColor = KimiaColors.Surface),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
+    val context = LocalContext.current
+    val thumbnail by produceState<ImageBitmap?>(initialValue = null, item.uri) {
+        value = withContext(Dispatchers.IO) { loadThumbnail(context, item.uri) }
+    }
+    GlassCard(onClick = onOpen, modifier = Modifier.fillMaxWidth()) {
         Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            Box(
+                modifier = Modifier
+                    .size(width = 96.dp, height = 56.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(KimiaColors.SurfaceRaised),
+                contentAlignment = Alignment.Center,
+            ) {
+                val thumb = thumbnail
+                if (thumb != null) {
+                    Image(
+                        bitmap = thumb,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                } else {
+                    Icon(
+                        Icons.Filled.PlayArrow,
+                        contentDescription = null,
+                        tint = KimiaColors.Accent,
+                    )
+                }
+            }
+            Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = item.name,
@@ -180,9 +230,6 @@ private fun RecordingRow(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            IconButton(onClick = onOpen) {
-                Icon(Icons.Filled.PlayArrow, contentDescription = stringResource(R.string.action_open))
-            }
             IconButton(onClick = onShare) {
                 Icon(Icons.Filled.Share, contentDescription = stringResource(R.string.action_share))
             }
@@ -195,6 +242,60 @@ private fun RecordingRow(
             }
         }
     }
+}
+
+private fun openRecording(context: Context, item: RecordingItem) {
+    try {
+        val view = Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(item.uri, "video/mp4")
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        context.startActivity(view)
+    } catch (e: Exception) {
+        Toast.makeText(context, R.string.recordings_open_failed, Toast.LENGTH_SHORT).show()
+    }
+}
+
+private fun shareRecording(context: Context, item: RecordingItem) {
+    try {
+        val share = Intent(Intent.ACTION_SEND).apply {
+            type = "video/mp4"
+            putExtra(Intent.EXTRA_STREAM, item.uri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        context.startActivity(Intent.createChooser(share, null))
+    } catch (e: Exception) {
+        Toast.makeText(context, R.string.recordings_open_failed, Toast.LENGTH_SHORT).show()
+    }
+}
+
+/** First-second frame at thumbnail size; null on any failure (placeholder shown). */
+private fun loadThumbnail(context: Context, uri: Uri): ImageBitmap? {
+    val retriever = MediaMetadataRetriever()
+    return try {
+        retriever.setDataSource(context, uri)
+        retriever.getScaledFrameAtTime(
+            1_000_000L,
+            MediaMetadataRetriever.OPTION_CLOSEST_SYNC,
+            192,
+            108,
+        )?.asImageBitmap()
+    } catch (e: Exception) {
+        null
+    } finally {
+        try {
+            retriever.release()
+        } catch (e: Exception) {
+            // Already released.
+        }
+    }
+}
+
+private fun sortLabelRes(sort: RecordingSort): Int = when (sort) {
+    RecordingSort.NEWEST -> R.string.sort_newest
+    RecordingSort.OLDEST -> R.string.sort_oldest
+    RecordingSort.LARGEST -> R.string.sort_largest
+    RecordingSort.NAME -> R.string.sort_name
 }
 
 private fun recordingSubtitle(item: RecordingItem): String {

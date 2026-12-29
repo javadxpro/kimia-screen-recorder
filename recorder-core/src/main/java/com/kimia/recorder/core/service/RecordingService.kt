@@ -20,6 +20,7 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.provider.Settings
+import android.view.HapticFeedbackConstants
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.MotionEvent
@@ -77,6 +78,7 @@ class RecordingService : Service() {
     private var lastSegmentRestartUptimeMs: Long = 0L
 
     private var overlayView: View? = null
+    private var overlayCollapsed: Boolean = false
     private var overlayParams: WindowManager.LayoutParams? = null
 
     private var screenOffReceiver: BroadcastReceiver? = null
@@ -212,6 +214,7 @@ class RecordingService : Service() {
             it.copy(
                 phase = RecorderPhase.RECORDING,
                 countdownRemaining = 0,
+                countdownTotal = 0,
                 segmentIndex = segmentIndex,
                 configSummary = currentConfig?.summary,
                 encoderName = currentConfig?.encoderName,
@@ -226,7 +229,7 @@ class RecordingService : Service() {
     /** 1s-tick countdown in [RecorderPhase.COUNTDOWN]; stop cancels it. */
     private fun beginCountdown(totalSeconds: Int) {
         RecordingStateBus.update {
-            it.copy(phase = RecorderPhase.COUNTDOWN, countdownRemaining = totalSeconds)
+            it.copy(phase = RecorderPhase.COUNTDOWN, countdownRemaining = totalSeconds, countdownTotal = totalSeconds)
         }
         log("Recording starts in ${totalSeconds}s")
         var remaining = totalSeconds
@@ -539,6 +542,7 @@ class RecordingService : Service() {
                 errorMessage = error,
                 segmentIndex = 0,
                 countdownRemaining = 0,
+                countdownTotal = 0,
             )
         }
         log(if (userRequested) "Recording stopped" else "Recording stopped ($error)")
@@ -574,11 +578,16 @@ class RecordingService : Service() {
             y = 120
         }
 
-        view.findViewById<ImageButton>(R.id.overlayPauseBtn).setOnClickListener {
+        view.findViewById<ImageButton>(R.id.overlayPauseBtn).setOnClickListener { button ->
+            button.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
             togglePause()
         }
-        view.findViewById<ImageButton>(R.id.overlayStopBtn).setOnClickListener {
+        view.findViewById<ImageButton>(R.id.overlayStopBtn).setOnClickListener { button ->
+            button.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
             stopRecording(userRequested = true)
+        }
+        view.findViewById<ImageButton>(R.id.overlayCollapseBtn).setOnClickListener {
+            toggleOverlayCollapsed(view)
         }
         installOverlayDrag(view, params, windowManager)
 
@@ -623,6 +632,24 @@ class RecordingService : Service() {
                 else -> false
             }
         }
+    }
+
+    /**
+     * Collapse to a compact pill (timer + chevron only) or expand back to the
+     * full controls. Visibility toggles + one 150ms chevron rotation: zero
+     * per-frame cost while recording.
+     */
+    private fun toggleOverlayCollapsed(root: View) {
+        overlayCollapsed = !overlayCollapsed
+        root.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
+        val visibility = if (overlayCollapsed) View.GONE else View.VISIBLE
+        root.findViewById<ImageButton>(R.id.overlayPauseBtn)?.visibility = visibility
+        root.findViewById<ImageButton>(R.id.overlayStopBtn)?.visibility = visibility
+        root.findViewById<ImageButton>(R.id.overlayCollapseBtn)
+            ?.animate()
+            ?.rotation(if (overlayCollapsed) 180f else 0f)
+            ?.setDuration(150L)
+            ?.start()
     }
 
     private fun hideOverlay() {

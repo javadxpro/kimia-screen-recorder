@@ -22,6 +22,14 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import com.kimia.recorder.ui.components.GlassCard
+import com.kimia.recorder.ui.components.KimiaSectionTitle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -48,6 +56,7 @@ fun SettingsScreen(
     onRequestOverlayPermission: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val haptics = LocalHapticFeedback.current
     LazyColumn(
         modifier = modifier
             .fillMaxSize()
@@ -196,9 +205,15 @@ fun SettingsScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+            var lastBitrateStep by remember { mutableIntStateOf(-1) }
             Slider(
                 value = bitrateMbps,
                 onValueChange = { value ->
+                    val step = value.toInt()
+                    if (step != lastBitrateStep) {
+                        lastBitrateStep = step
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    }
                     onManualChange {
                         it.copy(bitrateBps = (value.toInt() * 1_000_000).coerceIn(
                             RecorderSettings.MIN_BITRATE_BPS,
@@ -260,7 +275,7 @@ fun SettingsScreen(
                 listOf(0, 3, 5).forEach { seconds ->
                     FilterChip(
                         selected = settings.countdownSeconds == seconds,
-                        onClick = { onSettingsChange { it.copy(countdownSeconds = seconds) } },
+                        onClick = { haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove); onSettingsChange { it.copy(countdownSeconds = seconds) } },
                         label = {
                             Text(
                                 if (seconds == 0) stringResource(R.string.setting_off)
@@ -276,7 +291,7 @@ fun SettingsScreen(
                 listOf(0, 5, 10, 20, 30, 60).forEach { minutes ->
                     FilterChip(
                         selected = settings.autoStopMinutes == minutes,
-                        onClick = { onSettingsChange { it.copy(autoStopMinutes = minutes) } },
+                        onClick = { haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove); onSettingsChange { it.copy(autoStopMinutes = minutes) } },
                         label = {
                             Text(
                                 if (minutes == 0) stringResource(R.string.setting_off)
@@ -291,10 +306,7 @@ fun SettingsScreen(
 
         // ---- Performance First + floating controls -----------------------------------
         item {
-            Card(
-                colors = CardDefaults.cardColors(containerColor = KimiaColors.Surface),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
+            GlassCard(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(vertical = 4.dp)) {
                     SwitchRow(
                         title = stringResource(R.string.settings_performance_first),
@@ -337,13 +349,7 @@ fun SettingsScreen(
 
 @Composable
 private fun SectionTitle(text: String) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.titleSmall,
-        fontWeight = FontWeight.Bold,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(bottom = 10.dp),
-    )
+    KimiaSectionTitle(text = text)
 }
 
 @Composable
@@ -353,6 +359,7 @@ private fun SwitchRow(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
 ) {
+    val haptics = LocalHapticFeedback.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -371,7 +378,13 @@ private fun SwitchRow(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        Switch(checked = checked, onCheckedChange = onCheckedChange)
+        Switch(
+            checked = checked,
+            onCheckedChange = { value ->
+                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onCheckedChange(value)
+            },
+        )
     }
 }
 

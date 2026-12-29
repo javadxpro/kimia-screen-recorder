@@ -45,11 +45,24 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.Color
+import com.kimia.recorder.ui.KimiaBackgroundBrush
+import com.kimia.recorder.ui.components.KimiaMotion
+import com.kimia.recorder.ui.components.rememberReducedMotion
 import com.kimia.recorder.core.model.AudioMode
 import com.kimia.recorder.ui.DiagnosticsScreen
 import com.kimia.recorder.ui.HomeScreen
 import com.kimia.recorder.ui.KimiaTheme
 import com.kimia.recorder.ui.RecorderViewModel
+import com.kimia.recorder.ui.RecordingsScreen
 import com.kimia.recorder.ui.SettingsScreen
 import kotlinx.coroutines.launch
 
@@ -77,6 +90,7 @@ private fun AppRoot(vm: RecorderViewModel = viewModel()) {
 
     val settings by vm.settings.collectAsStateWithLifecycle()
     val recorderState by vm.recorderState.collectAsStateWithLifecycle()
+    val recordings by vm.recordings.collectAsState()
 
     var screenName by rememberSaveable { mutableStateOf(Screen.HOME.name) }
     val screen = runCatching { Screen.valueOf(screenName) }.getOrDefault(Screen.HOME)
@@ -194,6 +208,7 @@ private fun AppRoot(vm: RecorderViewModel = viewModel()) {
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
+        containerColor = Color.Transparent,
         bottomBar = {
             NavigationBar {
                 NavigationBarItem(
@@ -223,8 +238,19 @@ private fun AppRoot(vm: RecorderViewModel = viewModel()) {
             }
         },
     ) { innerPadding ->
-        Box(modifier = Modifier.padding(innerPadding)) {
-            when (screen) {
+        Box(modifier = Modifier.padding(innerPadding).background(KimiaBackgroundBrush)) {
+            val reducedMotion = rememberReducedMotion()
+            AnimatedContent(
+                targetState = screen,
+                transitionSpec = {
+                    (fadeIn(tween(KimiaMotion.screenFadeMs(reducedMotion))) +
+                        slideInHorizontally(tween(KimiaMotion.screenSlideMs(reducedMotion))) { it / 3 }) togetherWith
+                        (fadeOut(tween(KimiaMotion.screenFadeMs(reducedMotion))) +
+                            slideOutHorizontally(tween(KimiaMotion.screenSlideMs(reducedMotion))) { -it / 3 })
+                },
+                label = "screenTransition",
+            ) { targetScreen ->
+            when (targetScreen) {
                 Screen.HOME -> HomeScreen(
                     state = recorderState,
                     settings = settings,
@@ -233,6 +259,9 @@ private fun AppRoot(vm: RecorderViewModel = viewModel()) {
                     onPauseToggle = { vm.togglePause() },
                     onProfileSelected = { profile -> vm.applyProfile(profile) },
                     onViewLastRecording = { openLastRecording() },
+                    recordings = recordings,
+                    onOpenRecordings = { screenName = Screen.RECORDINGS.name },
+                    onRefreshRecordings = { vm.refreshRecordings() },
                 )
                 Screen.SETTINGS -> SettingsScreen(
                     settings = settings,
@@ -244,6 +273,7 @@ private fun AppRoot(vm: RecorderViewModel = viewModel()) {
                 )
                 Screen.RECORDINGS -> RecordingsScreen(viewModel = vm)
                 Screen.DIAGNOSTICS -> DiagnosticsScreen(state = recorderState)
+            }
             }
         }
     }

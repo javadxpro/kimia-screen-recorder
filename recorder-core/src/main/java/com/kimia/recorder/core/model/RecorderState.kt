@@ -66,6 +66,8 @@ data class RecorderUiState(
     val errorMessage: String? = null,
     /** Seconds left when [RecorderPhase.COUNTDOWN] is active, else 0. */
     val countdownRemaining: Int = 0,
+    /** Total countdown length (progress-ring denominator), else 0. */
+    val countdownTotal: Int = 0,
     /** Bounded diagnostic log (most recent last). */
     val logs: List<String> = emptyList(),
 ) {

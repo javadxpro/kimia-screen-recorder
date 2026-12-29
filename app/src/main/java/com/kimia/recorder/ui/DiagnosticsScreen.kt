@@ -42,6 +42,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.kimia.recorder.ui.components.GlassCard
 import com.kimia.recorder.R
 import com.kimia.recorder.core.encoder.EncoderCandidate
 import com.kimia.recorder.core.encoder.EncoderDiscovery
@@ -300,10 +301,7 @@ private fun SectionCard(title: String, content: @Composable () -> Unit) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(bottom = 10.dp),
         )
-        Card(
-            colors = CardDefaults.cardColors(containerColor = KimiaColors.Surface),
-            modifier = Modifier.fillMaxWidth(),
-        ) {
+        GlassCard(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(16.dp)) {
                 content()
             }

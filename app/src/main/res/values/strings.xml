@@ -145,4 +145,11 @@
     <string name="settings_keep_screen_on_desc">Prevents the device from sleeping while recording (the screen may still turn off).</string>
     <string name="settings_est_size">≈ %1$s/min · %2$s/10 min</string>
     <string name="error_low_storage">Not enough free space to record (need at least 100 MB free).</string>
+    <string name="recent_recordings">Recent recordings</string>
+    <string name="view_all_recordings">View all</string>
+    <string name="sort_newest">Newest</string>
+    <string name="sort_oldest">Oldest</string>
+    <string name="sort_largest">Largest</string>
+    <string name="sort_name">Name</string>
+    <string name="recordings_search_hint">Search recordings…</string>
 </resources>

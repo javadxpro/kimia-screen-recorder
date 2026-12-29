@@ -45,4 +45,12 @@
         android:contentDescription="Stop recording"
         android:src="@drawable/ic_overlay_stop" />
 
+    <ImageButton
+        android:id="@+id/overlayCollapseBtn"
+        android:layout_width="32dp"
+        android:layout_height="40dp"
+        android:background="?android:attr/selectableItemBackgroundBorderless"
+        android:contentDescription="Collapse or expand controls"
+        android:src="@drawable/ic_overlay_collapse" />
+
 </LinearLayout>

@@ -145,4 +145,11 @@
     <string name="settings_keep_screen_on_desc">هنگام ضبط مانع خواب رفتن دستگاه می‌شود (صفحه ممکن است خاموش بماند).</string>
     <string name="settings_est_size">≈ %1$s در دقیقه · %2$s در ۱۰ دقیقه</string>
     <string name="error_low_storage">فضای خالی کافی برای ضبط وجود ندارد (حداقل ۱۰۰ مگابایت آزاد لازم است).</string>
+    <string name="recent_recordings">ضبط‌های اخیر</string>
+    <string name="view_all_recordings">مشاهدهٔ همه</string>
+    <string name="sort_newest">جدیدترین</string>
+    <string name="sort_oldest">قدیمی‌ترین</string>
+    <string name="sort_largest">بزرگ‌ترین</string>
+    <string name="sort_name">نام</string>
+    <string name="recordings_search_hint">جستجو در ضبط‌ها…</string>
 </resources>
