@@ -64,34 +64,47 @@ jobs:
         if: failure()
         run: |
           python3 - <<'PY'
-          import re, pathlib
-          patterns = [
-              re.compile(r"^e: file:///(.+?):(\d+):(\d+): (.*)$"),
-              re.compile(r"^e: (.+?):(\d+):(\d+): (.*)$"),
-              re.compile(r"^(.+?\.kt):(\d+):(\d+): error: (.*)$"),
-              re.compile(r"^(FAILURE:.*)$"),
-              re.compile(r"^(\* What went wrong:.*)$"),
-              re.compile(r"^(.*error:.*)$"),
-          ]
+          import re, pathlib, xml.etree.ElementTree as ET
           emitted = 0
+          LIMIT = 45
+
+          def emit(text):
+              global emitted
+              if emitted < LIMIT and text.strip():
+                  print(f"::error::{text.strip()[:900]}")
+                  emitted += 1
+
+          kotlin_err = re.compile(r"^e: file:///(.+?):(\d+):(\d+): (.*)$")
+          trigger = re.compile(r"FAILURE:|What went wrong|FAILED|error:|Execution failed|AssertionError|Caused by:")
           for log in ("/tmp/gradle-tests.log", "/tmp/gradle-assemble.log"):
               p = pathlib.Path(log)
               if not p.exists():
                   continue
-              for line in p.read_text(errors="replace").splitlines():
-                  if emitted >= 25:
+              lines = p.read_text(errors="replace").splitlines()
+              for idx, line in enumerate(lines):
+                  if emitted >= LIMIT:
                       break
-                  for i, pat in enumerate(patterns):
-                      m = pat.match(line.strip())
-                      if not m:
-                          continue
-                      g = m.groups()
-                      if i <= 2 and len(g) == 4:
-                          print(f"::error file={g[0]},line={g[1]},col={g[2]}::{g[3]}")
-                      else:
-                          print(f"::error::{line.strip()}")
+                  m = kotlin_err.match(line.strip())
+                  if m:
+                      print(f"::error file={m.group(1)},line={m.group(2)},col={m.group(3)}::{m.group(4)}")
                       emitted += 1
-                      break
+                      continue
+                  if trigger.search(line):
+                      # Emit the trigger plus a small context window: Gradle
+                      # puts the actionable detail on following lines.
+                      for ctx in lines[idx:idx + 6]:
+                          emit(ctx)
+                      emit("----")
+          # JUnit XML reports (unit test failures).
+          for xml_path in pathlib.Path(".").rglob("build/test-results/**/*.xml"):
+              try:
+                  tree = ET.parse(xml_path)
+              except Exception:
+                  continue
+              for tc in tree.getroot().iter("testcase"):
+                  for fail in list(tc.iter("failure")) + list(tc.iter("error")):
+                      msg = (fail.get("message") or "").replace("\n", " ")[:400]
+                      emit(f"TEST {tc.get('classname')}.{tc.get('name')} FAILED: {msg}")
           print(f"Surfaced {emitted} error annotation(s).")
           PY
 
