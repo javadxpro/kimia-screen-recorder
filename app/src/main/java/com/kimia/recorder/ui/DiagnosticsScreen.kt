@@ -98,7 +98,7 @@ fun DiagnosticsScreen(
         stringResource(R.string.diag_total_ram) to deviceRaw.ram,
     )
     val hottestZone = RootDiagnostics.hottestZone(NativePerfBridge.thermalZones())
-    val nativeInfo = listOf(
+    val nativeInfo: List<Pair<String, String>> = listOf(
         stringResource(R.string.diag_engine_version) to NativePerfBridge.version(),
         stringResource(R.string.diag_clock_ticks) to
             if (NativePerfBridge.isAvailable) NativePerfBridge.clockTicksPerSecond().toString() else "—",
@@ -400,7 +400,10 @@ private fun readDeviceRaw(context: Context): DeviceRaw {
     val size = Point()
     @Suppress("DEPRECATION")
     display?.getRealSize(size)
-    val maxRefresh = display?.supportedModes?.maxOfOrNull { it.refreshRate } ?: 0.0
+    // Explicit Double: refreshRate is Float and lub(Float, Double) would
+    // otherwise poison every use below.
+    val maxRefresh: Double =
+        display?.supportedModes?.maxOfOrNull { it.refreshRate.toDouble() } ?: 0.0
     val socModel = if (Build.VERSION.SDK_INT >= 31) Build.SOC_MODEL else Build.HARDWARE
     val activityManager = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
     val memInfo = ActivityManager.MemoryInfo()

@@ -105,7 +105,10 @@ fun HomeScreen(
             StatusPill(state.phase)
         }
 
-        if (state.errorMessage != null) {
+        // Local capture: smart casts do not apply to public properties
+        // declared in another module.
+        val errorMessage = state.errorMessage
+        if (errorMessage != null) {
             Spacer(Modifier.height(14.dp))
             Card(
                 colors = CardDefaults.cardColors(
@@ -114,7 +117,7 @@ fun HomeScreen(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text(
-                    text = state.errorMessage,
+                    text = errorMessage,
                     color = MaterialTheme.colorScheme.error,
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.padding(14.dp),
@@ -271,7 +274,8 @@ fun HomeScreen(
         )
 
         Spacer(Modifier.height(18.dp))
-        if (state.lastOutputName != null) {
+        val lastOutputName = state.lastOutputName
+        if (lastOutputName != null) {
             Card(
                 colors = CardDefaults.cardColors(containerColor = KimiaColors.SurfaceRaised),
                 modifier = Modifier.fillMaxWidth(),
@@ -281,7 +285,7 @@ fun HomeScreen(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = state.lastOutputName,
+                        text = lastOutputName,
                         style = MaterialTheme.typography.bodySmall,
                         fontFamily = FontFamily.Monospace,
                         modifier = Modifier.weight(1f),
