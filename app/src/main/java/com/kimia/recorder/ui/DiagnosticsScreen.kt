@@ -103,10 +103,10 @@ fun DiagnosticsScreen(
         stringResource(R.string.diag_clock_ticks) to
             if (NativePerfBridge.isAvailable) NativePerfBridge.clockTicksPerSecond().toString() else "—",
         stringResource(R.string.diag_rss) to
-            NativePerfBridge.rssKb().takeIf { it >= 0 }?.let { Formatters.memoryMb(it / 1024.0) } ?: "—",
+            (NativePerfBridge.rssKb().takeIf { it >= 0 }?.let { Formatters.memoryMb(it / 1024.0) } ?: "—"),
         stringResource(R.string.diag_hottest_zone) to
-            hottestZone?.let { "${it.type} ${"%.1f °C".format(it.tempCelsius)}" }
-                ?: stringResource(R.string.game_fps_unavailable),
+            (hottestZone?.let { "${it.type} ${"%.1f °C".format(it.tempCelsius)}" }
+                ?: stringResource(R.string.game_fps_unavailable)),
     )
     val stats = state.stats
 
