@@ -9,7 +9,7 @@ package com.kimia.recorder.core.muxer
  * buffer. If the muxer track is built from a format without them, the MP4
  * gets an empty `avcC` record: lenient players (Google Photos/ExoPlayer)
  * still play it, strict players (several OEM galleries, some VLC builds)
- * refuse. The fix is to inject the extracted SPS/PPS into the track format
+ * refuse. The fix is to embed the extracted SPS/PPS into the track format
  * before `addTrack`.
  *
  * Pure byte work (no Android types) so it is unit-testable on the JVM.
