@@ -129,6 +129,24 @@ Note: a green CI build proves the code compiles, the JUnit suites
 pass, and an installable APK is produced. It does **not** prove
 on-device recording works — §4 remains the gate for that.
 
+### On-device findings so far (2026-12-29, user device)
+
+- Recordings **save correctly** to `Movies/KIMIA` (visible in Files/Gallery)
+  since the ParcelFileDescriptor-retention fix (`c6175c7`). Before that fix
+  the fd was closed by GC mid-recording and every segment was discarded.
+- **Google Photos plays the recordings.** Xiaomi Gallery shows nothing and
+  MT Manager reports "source error" (both MediaPlayer/stagefright-based)
+  for recordings made before the timeline-anchor fix (`e4928b0`): the codec
+  config sample's PTS (usually 0) anchored the video timeline, shifting the
+  track by the surface clock's uptime. `e4928b0` fixes the anchor; strict
+  player retest on that build is pending user confirmation.
+- No storage permission is requested, by design: MediaStore scoped storage
+  (`Movies/KIMIA` + `IS_PENDING`) needs none on API 29+.
+- Editor/platform acceptance (video editors, upload pipelines): **untested**.
+  If an editor/platform rejects a file, the user will report the app and
+  error text; a sample MP4 is requested for box-level diagnosis
+  (moov/avcC/edit-list) before further changes.
+
 ## 4. On-device checklist (to close the pending items)
 
 1. Install CI/local APK on the POCO X3 Pro; Diagnostics → confirm the
