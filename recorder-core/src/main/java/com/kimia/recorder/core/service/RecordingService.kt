@@ -555,7 +555,7 @@ class RecordingService : Service() {
         val pausedNow = segment?.isPaused() == true
         view.findViewById<ImageButton>(R.id.overlayPauseBtn)
             ?.setImageResource(
-                if (pausedNow) android.R.drawable.ic_media_play else android.R.drawable.ic_media_pause,
+                if (pausedNow) R.drawable.ic_overlay_play else R.drawable.ic_overlay_pause,
             )
     }
 
@@ -634,7 +634,9 @@ class RecordingService : Service() {
                 if (pausedNow) "Resume" else "Pause",
                 pauseIntent,
             )
-            .addAction(android.R.drawable.ic_media_stop, "Stop", stopIntent)
+            // android.R.drawable.ic_media_stop is private to AAPT; use the
+            // app's own vector icon for the Stop action.
+            .addAction(R.drawable.ic_overlay_stop, "Stop", stopIntent)
             .build()
     }
 

@@ -4,6 +4,8 @@
   Implemented with plain Views rather than Compose: an overlay window must
   inflate reliably from a Service context with zero lifecycle ceremony, and
   must cost effectively nothing per frame. Dragging is handled by the service.
+  Note: framework drawables like ic_media_stop are private in AAPT, hence the
+  custom vector icons in res/drawable/ic_overlay_*.
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/overlayRoot"
@@ -31,16 +33,16 @@
         android:layout_width="40dp"
         android:layout_height="40dp"
         android:layout_marginStart="10dp"
-        android:background="?attr/selectableItemBackgroundBorderless"
+        android:background="?android:attr/selectableItemBackgroundBorderless"
         android:contentDescription="Pause or resume recording"
-        android:src="@android:drawable/ic_media_pause" />
+        android:src="@drawable/ic_overlay_pause" />
 
     <ImageButton
         android:id="@+id/overlayStopBtn"
         android:layout_width="40dp"
         android:layout_height="40dp"
-        android:background="?attr/selectableItemBackgroundBorderless"
+        android:background="?android:attr/selectableItemBackgroundBorderless"
         android:contentDescription="Stop recording"
-        android:src="@android:drawable/ic_media_stop" />
+        android:src="@drawable/ic_overlay_stop" />
 
 </LinearLayout>
