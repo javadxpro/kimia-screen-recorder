@@ -101,6 +101,7 @@ development — see [`docs/TEST_REPORT.md`](docs/TEST_REPORT.md)).
 
 ## Documentation
 
+- [`docs/USER_DESCRIPTION.md`](docs/USER_DESCRIPTION.md) — توضیحات کاربرپسند برنامه (فارسی + English): معرفی، آموزش شروع ضبط، مجوزها و پرسش‌های پرتکرار
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — modules, pipeline, threading
 - [`docs/PERFORMANCE.md`](docs/PERFORMANCE.md) — zero-copy policy, pressure score, adaptation ladder, sync design
 - [`docs/DEVICE_COMPATIBILITY.md`](docs/DEVICE_COMPATIBILITY.md) — POCO X3 Pro expectations, API matrix, OEM quirks
