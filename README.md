@@ -45,8 +45,11 @@ capability-validated.
 ## Get the APK
 
 **Easiest — GitHub Actions:** push/merge triggers `.github/workflows/build.yml`
-(JDK 17 + SDK 34 + NDK), which runs all tests and uploads
-`kimia-screen-recorder-debug-apk` as a workflow artifact.
+(JDK 17 + SDK 34 + NDK), which runs all tests and uploads the **signed**
+release APK (`kimia-screen-recorder-signed-release-apk` artifact,
+`app-release.apk`) — signed by CI with the owner's keystore held only
+in GitHub Secrets (see the signing section in
+[`docs/BUILD.md`](docs/BUILD.md)). CI no longer builds a debug APK.
 
 **Locally:**
 

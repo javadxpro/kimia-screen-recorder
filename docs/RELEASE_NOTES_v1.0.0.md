@@ -25,7 +25,7 @@ recordings stay on your device.*
 
 > ⚠️ **توجه ناشر (قبل از انتشار): این صفحه فعلاً پیش‌نویس (Draft) است و هیچ فایلی به آن ضمیمه نشده — به عمد.**
 > فایل APK ساخته‌شده در CI بدون امضا است و اندروید آن را نصب نمی‌کند.
-> مسیر انتشار: فایل بدون امضا را از CI دانلود کن ← با کلید خودت امضا کن ← فایل امضاشده را به همین صفحه ضمیمه کن ← روی **Publish** بزن. (مراحل کامل پایین صفحه آمده است.)
+> مسیر انتشار: کلیدت را یک بار در GitHub Secrets ثبت کن (راهنما پایین صفحه و در `docs/BUILD.md`) ← GitHub Actions نسخه‌ی **امضاشده** (`app-release.apk`) می‌سازد ← آرتی‌فکت امضاشده را دانلود و به همین صفحه ضمیمه کن ← روی **Publish** بزن.
 
 ## 🇮🇷 فارسی — جزئیات فنی این نسخه
 
@@ -40,28 +40,26 @@ recordings stay on your device.*
 - دکمه‌ی شناور (Overlay) جمع‌شونده، کنترل از منوی اعلان
 - بدون دسترسی اینترنت؛ ذخیره در `Movies/KIMIA` با MediaStore (بدون مجوز ذخیره‌سازی)
 
-### نصب و امضا با کلید شخصی
+### انتشار این نسخه (امضای خودکار با کلید خودت در CI)
 
-1. **دانلود نسخه‌ی بدون امضا از CI:** آرتی‌فکت
-   [`kimia-screen-recorder-release-unsigned-apk`](https://github.com/javadxpro/kimia-screen-recorder/actions/runs/52514099275/artifacts)
-   (حجم: ۳٬۱۳۴٬۴۳۹ بایت) — داخل آن فایل `app-release-unsigned.apk` است.
-2. **ساخت کلید امضا (فقط یک بار):** از کلیدت نسخه‌ی پشتیبان بگیر؛ اگر گم شود، آپدیت‌های بعدی با کلید جدید روی گوشی نصب نمی‌شوند.
+از این نسخه، GitHub Actions ریلیز را **با کلید شخصی تو** امضا می‌کند؛ کلید و رمزها فقط در
+GitHub Secrets نگهداری می‌شوند و هیچ‌وقت داخل مخزن قرار نمی‌گیرند:
+
+1. **کلیدت را یک بار بساز** (اگر نداری) و حتماً نسخه‌ی پشتیبان نگه دار — آپدیت‌های بعدی باید با همان کلید امضا شوند:
 
    ```bash
    keytool -genkeypair -v -keystore kimia.keystore -alias kimia \
      -keyalg RSA -keysize 2048 -validity 10000
    ```
 
-3. **هم‌ترازی (align) و امضا:**
+2. **چهار Secret** را در مسیر Settings ← Secrets and variables ← Actions اضافه کن (دستور ساخت مقدار base64 برای ویندوز/لینوکس/مک در [`docs/BUILD.md`](https://github.com/javadxpro/kimia-screen-recorder/blob/arena/5cceb77f-kimia-screen-recorder/docs/BUILD.md)):
+   - `RELEASE_KEYSTORE_BASE64` — محتوای base64 فایل کلید
+   - `RELEASE_KEYSTORE_PASSWORD` — رمز فایل کلید
+   - `RELEASE_KEY_ALIAS` — نام مستعار کلید (مثلاً `kimia`)
+   - `RELEASE_KEY_PASSWORD` — رمز کلید
 
-   ```bash
-   zipalign -p -f 4 app-release-unsigned.apk kimia-aligned.apk
-   apksigner sign --ks kimia.keystore --ks-key-alias kimia \
-     --out kimia-screen-recorder-v1.0.0.apk kimia-aligned.apk
-   apksigner verify --verbose kimia-screen-recorder-v1.0.0.apk
-   ```
-
-4. **انتشار:** فایل امضاشده را («Edit» همین ریلیز) به‌عنوان دارایی (asset) ضمیمه کن، فایل‌های بدون امضا را ضمیمه نکن، و در پایان روی **Publish release** بزن.
+3. CI حالا فقط نسخه‌ی **امضاشده** می‌سازد (دیگر APK دیباگ ساخته نمی‌شود)، امضا را هم با `apksigner` بررسی می‌کند و خروجی می‌دهد: آرتی‌فکت `kimia-screen-recorder-signed-release-apk` با فایل `app-release.apk` — **قابل نصب مستقیم، بدون امضای دستی**. اگر حتی یکی از Secretها نباشد، بیلد با خطای واضح متوقف می‌شود تا APK بدون امضا تولید نشود.
+4. **انتشار:** آرتی‌فکت امضاشده را دانلود کن، به همین صفحه ضمیمه کن و روی **Publish release** بزن.
 
 ### سازگاری و محدودیت شناخته‌شده
 
@@ -74,4 +72,4 @@ recordings stay on your device.*
 
 High-performance Android screen recorder: `MediaProjection` + `MediaCodec` hardware encoding, mic + system audio, live measured stats with adaptive bitrate/FPS degradation under thermal/CPU pressure, EN/FA (RTL/LTR) UI, recordings library with real thumbnails/search/sort, countdown, auto-stop, keep-awake, collapsible overlay. No root, no INTERNET permission, Android 10+ (API 29), Android 13 compatible.
 
-> ⚠️ **This release page is a draft with no file attached — on purpose.** The CI build is an *unsigned* APK (`app-release-unsigned.apk`) and Android will not install it. Download it from the CI artifact linked above, align + sign it with your own keystore (`zipalign` → `apksigner sign` → `apksigner verify`), attach the signed APK to this release, then publish. Keep your keystore backed up — future updates must be signed with the same key.
+> ⚠️ **This release page is a draft with no file attached — on purpose.** GitHub Actions signs the release APK automatically with the owner's keystore held only in GitHub Secrets (setup guide in `docs/BUILD.md`): download the signed artifact (`app-release.apk`), attach it here, then publish. Keep the keystore backed up — future updates must be signed with the same key.

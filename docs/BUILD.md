@@ -23,10 +23,14 @@ sdkmanager "platforms;android-34" "build-tools;34.0.0" "cmake;3.22.1" "ndk;26.3.
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-Release (unsigned until a keystore is configured):
+Release: unsigned by default locally; signed when the `RELEASE_*`
+signing environment variables are set (CI sets them from GitHub
+Secrets — see "Release signing in CI" below):
 
 ```bash
 ./gradlew :app:assembleRelease
+# app/build/outputs/apk/release/app-release-unsigned.apk (no signing env)
+# app/build/outputs/apk/release/app-release.apk        (signing env set)
 ```
 
 Host-only verification (no SDK/JDK needed — g++ and Python 3 only):
@@ -44,8 +48,51 @@ manifest/FGS declarations, no-privileged-command scan). See
 
 `.github/workflows/build.yml` runs on every push/PR (and manually via
 *workflow_dispatch*): JDK 17 → Android SDK packages → host tests → unit
-tests → `:app:assembleDebug` → uploads `kimia-screen-recorder-debug-apk`
-artifact. This is the fastest way to obtain an installable APK.
+tests → `:app:assembleRelease` signed with the owner's keystore from
+GitHub Secrets → verifies the signature with `apksigner` → uploads the
+`kimia-screen-recorder-signed-release-apk` artifact
+(`app-release.apk`, ready to install). CI deliberately does **not**
+build a debug APK anymore.
+
+## Release signing in CI (GitHub Secrets)
+
+The release APK is signed by GitHub Actions with the owner's own
+keystore. The keystore and its passwords exist **only** as repository
+secrets — never commit the `.keystore` file or any password.
+
+One-time setup:
+
+1. Create the keystore once (keep a backup somewhere safe — updates
+   must be signed with the same key forever):
+
+   ```bash
+   keytool -genkeypair -v -keystore kimia.keystore -alias kimia \
+     -keyalg RSA -keysize 2048 -validity 10000
+   ```
+
+2. Encode it as base64 (one line):
+   - Linux: `base64 -w 0 kimia.keystore`
+   - macOS: `base64 -i kimia.keystore`
+   - Windows (PowerShell): `[Convert]::ToBase64String([IO.File]::ReadAllBytes("kimia.keystore"))`
+
+3. In the GitHub repository, go to **Settings → Secrets and variables →
+   Actions → New repository secret** and add:
+
+   | Secret | Value |
+   |---|---|
+   | `RELEASE_KEYSTORE_BASE64` | the one-line base64 of `kimia.keystore` |
+   | `RELEASE_KEYSTORE_PASSWORD` | the keystore password you chose in step 1 |
+   | `RELEASE_KEY_ALIAS` | `kimia` (the alias from step 1) |
+   | `RELEASE_KEY_PASSWORD` | the key password (may equal the keystore password) |
+
+4. Push (or re-run the workflow). CI decodes the keystore into a
+   temporary file, builds `:app:assembleRelease` with it, deletes the
+   decoded file, verifies the signature (`apksigner verify
+   --print-certs` prints the certificate SHA-256 so you can confirm it
+   is really your key), and uploads
+   `kimia-screen-recorder-signed-release-apk`. If any secret is
+   missing, the build fails with a clear error naming the secret —
+   by design, so an unsigned APK is never produced silently.
 
 ## Notes on versions
 
