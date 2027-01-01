@@ -307,7 +307,7 @@ fun HomeScreen(
                             .fillMaxWidth()
                             .height(3.dp)
                             .background(
-                                if (selected) KimiaSignatureBrush else KimiaColors.Outline,
+                                if (selected) KimiaSignatureBrush else KimiaBorderBrush,
                                 RoundedCornerShape(2.dp),
                             ),
                     )
