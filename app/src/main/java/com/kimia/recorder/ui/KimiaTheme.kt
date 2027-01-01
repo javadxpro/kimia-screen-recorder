@@ -10,6 +10,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 
 /**
  * KIMIA design tokens.
@@ -31,7 +33,7 @@ import androidx.compose.ui.unit.dp
 object KimiaColors {
     val BgDeep = Color(0xFF070A10)
     val Bg = Color(0xFF0B0E14)
-    val BgBottom = Color(0xFF0E1226)
+    val BgBottom = Color(0xFF140B26)
     val Surface = Color(0xFF121826)
     val SurfaceRaised = Color(0xFF1A2233)
     val Accent = Color(0xFF22D3EE)
@@ -58,6 +60,11 @@ val KimiaCardBrush: Brush = Brush.verticalGradient(
 /** Static hairline gradient border for glass cards (white -> cyan -> white). */
 val KimiaBorderBrush: Brush = Brush.horizontalGradient(
     listOf(Color(0x33FFFFFF), Color(0x2E22D3EE), Color(0x1AFFFFFF)),
+)
+
+/** Signature brand gradient (cyan -> violet -> pink). Static, one draw. */
+val KimiaSignatureBrush: Brush = Brush.horizontalGradient(
+    listOf(KimiaColors.Accent, KimiaColors.Violet, Color(0xFFF472B6)),
 )
 
 /** Spacing scale (dp). Screens should use these instead of ad-hoc values. */
@@ -122,7 +129,16 @@ fun KimiaTheme(
 ) {
     MaterialTheme(
         colorScheme = if (darkTheme) KimiaDarkColors else KimiaLightColors,
-        typography = Typography(),
+        typography = Typography(
+            headlineMedium = Typography().headlineMedium.copy(
+                fontWeight = FontWeight.ExtraBold,
+                letterSpacing = (-0.4).sp,
+            ),
+            headlineSmall = Typography().headlineSmall.copy(
+                fontWeight = FontWeight.ExtraBold,
+                letterSpacing = (-0.4).sp,
+            ),
+        ),
         shapes = KimiaShapes,
         content = content,
     )

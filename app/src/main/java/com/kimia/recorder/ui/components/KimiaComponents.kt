@@ -30,6 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
@@ -219,5 +220,45 @@ fun CountdownRing(
             fontSize = 44.sp,
             color = MaterialTheme.colorScheme.onSurface,
         )
+    }
+}
+
+/**
+ * Ambient backdrop: two static radial glows (cyan top-start, violet
+ * bottom-end) over a faint dot grid. Drawn once per frame with no
+ * animation and no per-frame allocation - pure decoration that never
+ * competes with the encoder (same rule as the fake-glass cards).
+ */
+@Composable
+fun KimiaGlowBackground(modifier: Modifier = Modifier) {
+    Canvas(modifier = modifier.fillMaxSize()) {
+        val w = size.width
+        val h = size.height
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(Color(0x3322D3EE), Color.Transparent),
+                center = Offset(0f, 0f),
+                radius = w * 0.75f,
+            ),
+        )
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(Color(0x26A78BFA), Color.Transparent),
+                center = Offset(w, h),
+                radius = w * 0.85f,
+            ),
+        )
+        val dotColor = Color(0x0DFFFFFF)
+        val spacing = 30.dp.toPx()
+        val dotRadius = 1.4.dp.toPx()
+        var dx = spacing
+        while (dx < w) {
+            var dy = spacing
+            while (dy < h) {
+                drawCircle(color = dotColor, radius = dotRadius, center = Offset(dx, dy))
+                dy += spacing
+            }
+            dx += spacing
+        }
     }
 }

@@ -152,4 +152,5 @@
     <string name="sort_largest">بزرگ‌ترین</string>
     <string name="sort_name">نام</string>
     <string name="recordings_search_hint">جستجو در ضبط‌ها…</string>
+    <string name="home_live_stats">آمار زنده</string>
 </resources>

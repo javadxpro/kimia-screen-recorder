@@ -18,6 +18,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material3.Icon
 import androidx.compose.material3.TextButton
 import com.kimia.recorder.ui.components.CountdownRing
 import com.kimia.recorder.ui.components.GlassCard
@@ -55,6 +58,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -114,10 +118,25 @@ fun HomeScreen(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            // Brand mark: signature-gradient tile with a play glyph.
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .background(KimiaSignatureBrush, RoundedCornerShape(14.dp)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    Icons.Filled.PlayArrow,
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier.size(24.dp),
+                )
+            }
+            Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = stringResource(R.string.app_name),
-                    style = MaterialTheme.typography.headlineSmall,
+                    style = MaterialTheme.typography.headlineSmall.copy(brush = KimiaSignatureBrush),
                     fontWeight = FontWeight.Bold,
                 )
                 Text(
@@ -165,8 +184,9 @@ fun HomeScreen(
             Text(
                 text = Formatters.elapsed(stats.elapsedUs),
                 fontFamily = FontFamily.Monospace,
-                fontWeight = FontWeight.Bold,
-                fontSize = 44.sp,
+                fontWeight = FontWeight.ExtraBold,
+                fontSize = 52.sp,
+                color = if (recording) KimiaColors.RecordingRed else MaterialTheme.colorScheme.onSurface,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -236,30 +256,78 @@ fun HomeScreen(
 
         Spacer(Modifier.height(24.dp))
 
-        // Profile quick-select.
+        // Profile quick-select: editorial mini-cards (index numerals +
+        // signature selection bar) instead of stock filter chips.
+        val profileHaptics = rememberKimiaHaptics()
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            RecordingProfile.PRESETS.forEach { profile ->
+            RecordingProfile.PRESETS.forEachIndexed { index, profile ->
                 val selected = settings.profileId == profile.id
-                FilterChip(
-                    selected = selected,
-                    onClick = { onProfileSelected(profile) },
-                    label = { Text(stringResource(profileNameRes(profile.id))) },
-                    modifier = Modifier.weight(1f),
-                )
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(86.dp)
+                        .background(KimiaCardBrush, RoundedCornerShape(16.dp))
+                        .border(
+                            if (selected) 1.5.dp else 1.dp,
+                            if (selected) KimiaColors.Accent else KimiaColors.Outline,
+                            RoundedCornerShape(16.dp),
+                        )
+                        .clickable {
+                            profileHaptics(HapticFeedbackType.LongPress)
+                            onProfileSelected(profile)
+                        }
+                        .padding(10.dp),
+                ) {
+                    Text(
+                        text = "%02d".format(index + 1),
+                        fontFamily = FontFamily.Monospace,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 10.sp,
+                        color = if (selected) KimiaColors.Accent else KimiaColors.TextFaint,
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        text = stringResource(profileNameRes(profile.id)),
+                        fontSize = 12.sp,
+                        lineHeight = 14.sp,
+                        maxLines = 2,
+                        fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
+                        color = if (selected) {
+                            MaterialTheme.colorScheme.onSurface
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                    )
+                    Spacer(Modifier.weight(1f))
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(3.dp)
+                            .background(
+                                if (selected) KimiaSignatureBrush else KimiaColors.Outline,
+                                RoundedCornerShape(2.dp),
+                            ),
+                    )
+                }
             }
-            if (settings.profileId == "custom") {
-                FilterChip(
-                    selected = true,
-                    onClick = { },
-                    label = { Text(stringResource(R.string.profile_custom)) },
-                )
-            }
+        }
+        if (settings.profileId == "custom") {
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = stringResource(R.string.profile_custom),
+                style = MaterialTheme.typography.bodySmall,
+                color = KimiaColors.Accent,
+                fontWeight = FontWeight.SemiBold,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
 
         Spacer(Modifier.height(20.dp))
+        KimiaSectionTitle(text = stringResource(R.string.home_live_stats))
 
         // Measured stats. Recording FPS is the recorder's output rate; game
         // FPS is explicitly unavailable (see note below) - never faked.
@@ -350,6 +418,20 @@ fun HomeScreen(
                         modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
+                        Box(
+                            modifier = Modifier
+                                .size(34.dp)
+                                .background(KimiaSignatureBrush, CircleShape),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                Icons.Filled.PlayArrow,
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier.size(17.dp),
+                            )
+                        }
+                        Spacer(Modifier.width(10.dp))
                         Text(
                             text = item.name,
                             style = MaterialTheme.typography.bodySmall,
@@ -450,6 +532,11 @@ private fun RecordButton(active: Boolean, paused: Boolean, onClick: () -> Unit) 
         label = "cornerMorph",
     )
     val description = stringResource(if (active) R.string.rec_stop else R.string.rec_start)
+    val glowBrush = remember(ringColor) {
+        Brush.radialGradient(
+            colors = listOf(ringColor.copy(alpha = 0.26f), Color.Transparent),
+        )
+    }
 
     Box(
         modifier = Modifier
@@ -474,6 +561,13 @@ private fun RecordButton(active: Boolean, paused: Boolean, onClick: () -> Unit) 
             },
         contentAlignment = Alignment.Center,
     ) {
+        // Soft static halo behind the button (one radial draw; the brush
+        // is remembered per ring color, so no per-frame allocation).
+        Box(
+            modifier = Modifier
+                .size(168.dp)
+                .background(glowBrush, CircleShape),
+        )
         Box(
             modifier = Modifier
                 .size(118.dp)
@@ -517,25 +611,34 @@ private fun StatRow(left: StatCardData, right: StatCardData) {
 @Composable
 private fun StatCard(data: StatCardData, modifier: Modifier = Modifier) {
     GlassCard(modifier = modifier.height(78.dp)) {
-        Column(
+        Row(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(horizontal = 14.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                text = data.label.uppercase(),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                fontWeight = FontWeight.SemiBold,
+            Box(
+                modifier = Modifier
+                    .width(3.dp)
+                    .height(34.dp)
+                    .background(KimiaSignatureBrush, RoundedCornerShape(2.dp)),
             )
-            Spacer(Modifier.height(3.dp))
-            Text(
-                text = data.value,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-            )
+            Spacer(Modifier.width(10.dp))
+            Column(verticalArrangement = Arrangement.Center) {
+                Text(
+                    text = data.label.uppercase(),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Spacer(Modifier.height(3.dp))
+                Text(
+                    text = data.value,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                )
+            }
         }
     }
 }

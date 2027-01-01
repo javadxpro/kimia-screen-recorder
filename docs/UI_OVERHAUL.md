@@ -111,3 +111,19 @@ tabular figures so digits never jitter.
 - Multi-touch/radial menus/drag-and-drop: intentionally not added — no
   functional use in a recorder control surface, and each would add
   gesture-processing cost on the control path.
+
+## V2 polish pass (modern refresh)
+
+- Signature cyan->violet->pink gradient (`KimiaSignatureBrush`) on the
+  wordmark, section accents, stat-card bars and recent-recording badges.
+- Static ambient glow + dot-grid backdrop (`KimiaGlowBackground`, one
+  Canvas draw, no animation) behind all screens.
+- Floating glass tab bar (28dp pill, gradient hairline border) with cyan
+  selection tokens.
+- Profile quick-select redesigned as editorial mini-cards (index
+  numerals, gradient selection bar) replacing stock filter chips.
+- Record button gains a soft remembered radial halo; timer grows to
+  52sp ExtraBold and turns recording-red while recording.
+- Display typography: ExtraBold headlines with -0.4sp tracking.
+  All additions respect the same rules as V1: no backdrop blur, no
+  continuous animation while recording, reduced-motion safe.

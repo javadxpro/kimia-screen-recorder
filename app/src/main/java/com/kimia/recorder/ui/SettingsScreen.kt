@@ -66,7 +66,7 @@ fun SettingsScreen(
             Spacer(Modifier.height(20.dp))
             Text(
                 text = stringResource(R.string.settings_title),
-                style = MaterialTheme.typography.headlineSmall,
+                style = MaterialTheme.typography.headlineSmall.copy(brush = KimiaSignatureBrush),
                 fontWeight = FontWeight.Bold,
             )
             Spacer(Modifier.height(6.dp))

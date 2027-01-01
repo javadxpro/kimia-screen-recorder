@@ -15,8 +15,11 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Info
@@ -25,6 +28,7 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -38,6 +42,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.core.content.ContextCompat
@@ -55,7 +60,11 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.ui.graphics.Color
 import com.kimia.recorder.ui.KimiaBackgroundBrush
+import com.kimia.recorder.ui.KimiaBorderBrush
+import com.kimia.recorder.ui.KimiaCardBrush
+import com.kimia.recorder.ui.KimiaColors
 import com.kimia.recorder.ui.components.KimiaMotion
+import com.kimia.recorder.ui.components.KimiaGlowBackground
 import com.kimia.recorder.ui.components.rememberReducedMotion
 import com.kimia.recorder.core.model.AudioMode
 import com.kimia.recorder.ui.DiagnosticsScreen
@@ -210,35 +219,84 @@ private fun AppRoot(vm: RecorderViewModel = viewModel()) {
         snackbarHost = { SnackbarHost(snackbarHostState) },
         containerColor = Color.Transparent,
         bottomBar = {
-            NavigationBar {
-                NavigationBarItem(
-                    selected = screen == Screen.HOME,
-                    onClick = { screenName = Screen.HOME.name },
-                    icon = { Icon(Icons.Filled.Home, contentDescription = null) },
-                    label = { Text(stringResource(R.string.nav_home)) },
-                )
-                NavigationBarItem(
-                    selected = screen == Screen.SETTINGS,
-                    onClick = { screenName = Screen.SETTINGS.name },
-                    icon = { Icon(Icons.Filled.Settings, contentDescription = null) },
-                    label = { Text(stringResource(R.string.nav_settings)) },
-                )
-                NavigationBarItem(
-                    selected = screen == Screen.DIAGNOSTICS,
-                    onClick = { screenName = Screen.DIAGNOSTICS.name },
-                    icon = { Icon(Icons.Filled.Info, contentDescription = null) },
-                    label = { Text(stringResource(R.string.nav_diagnostics)) },
-                )
-                NavigationBarItem(
-                    selected = screen == Screen.RECORDINGS,
-                    onClick = { screenName = Screen.RECORDINGS.name },
-                    icon = { Icon(Icons.Filled.PlayArrow, contentDescription = null) },
-                    label = { Text(stringResource(R.string.nav_recordings)) },
-                )
+            // Floating glass tab bar (v2): card-gradient pill surface with
+            // a gradient hairline border; items keep Material3 behavior
+            // with cyan selection tokens.
+            Box(
+                modifier = Modifier
+                    .padding(horizontal = 16.dp, vertical = 10.dp)
+                    .background(KimiaCardBrush, RoundedCornerShape(28.dp))
+                    .border(1.dp, KimiaBorderBrush, RoundedCornerShape(28.dp)),
+            ) {
+                NavigationBar(
+                    containerColor = Color.Transparent,
+                    tonalElevation = 0.dp,
+                ) {
+                    NavigationBarItem(
+                        selected = screen == Screen.HOME,
+                        onClick = { screenName = Screen.HOME.name },
+                        icon = { Icon(Icons.Filled.Home, contentDescription = null) },
+                        label = { Text(stringResource(R.string.nav_home)) },
+                    colors = NavigationBarItemDefaults.colors(
+                        selectedIconColor = KimiaColors.Accent,
+                        selectedTextColor = KimiaColors.Accent,
+                        indicatorColor = KimiaColors.Accent.copy(alpha = 0.18f),
+                        unselectedIconColor = KimiaColors.TextMuted,
+                        unselectedTextColor = KimiaColors.TextMuted,
+                    ),
+                    )
+                    NavigationBarItem(
+                        selected = screen == Screen.SETTINGS,
+                        onClick = { screenName = Screen.SETTINGS.name },
+                        icon = { Icon(Icons.Filled.Settings, contentDescription = null) },
+                        label = { Text(stringResource(R.string.nav_settings)) },
+                    colors = NavigationBarItemDefaults.colors(
+                        selectedIconColor = KimiaColors.Accent,
+                        selectedTextColor = KimiaColors.Accent,
+                        indicatorColor = KimiaColors.Accent.copy(alpha = 0.18f),
+                        unselectedIconColor = KimiaColors.TextMuted,
+                        unselectedTextColor = KimiaColors.TextMuted,
+                    ),
+                    )
+                    NavigationBarItem(
+                        selected = screen == Screen.DIAGNOSTICS,
+                        onClick = { screenName = Screen.DIAGNOSTICS.name },
+                        icon = { Icon(Icons.Filled.Info, contentDescription = null) },
+                        label = { Text(stringResource(R.string.nav_diagnostics)) },
+                    colors = NavigationBarItemDefaults.colors(
+                        selectedIconColor = KimiaColors.Accent,
+                        selectedTextColor = KimiaColors.Accent,
+                        indicatorColor = KimiaColors.Accent.copy(alpha = 0.18f),
+                        unselectedIconColor = KimiaColors.TextMuted,
+                        unselectedTextColor = KimiaColors.TextMuted,
+                    ),
+                    )
+                    NavigationBarItem(
+                        selected = screen == Screen.RECORDINGS,
+                        onClick = { screenName = Screen.RECORDINGS.name },
+                        icon = { Icon(Icons.Filled.PlayArrow, contentDescription = null) },
+                        label = { Text(stringResource(R.string.nav_recordings)) },
+                    colors = NavigationBarItemDefaults.colors(
+                        selectedIconColor = KimiaColors.Accent,
+                        selectedTextColor = KimiaColors.Accent,
+                        indicatorColor = KimiaColors.Accent.copy(alpha = 0.18f),
+                        unselectedIconColor = KimiaColors.TextMuted,
+                        unselectedTextColor = KimiaColors.TextMuted,
+                    ),
+                    )
+                }
             }
         },
     ) { innerPadding ->
-        Box(modifier = Modifier.padding(innerPadding).background(KimiaBackgroundBrush)) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(KimiaBackgroundBrush)
+                .padding(innerPadding),
+        ) {
+            // Static ambient glow + dot grid behind every screen (one
+            // draw, no animation - see the KimiaTheme performance note).
+            KimiaGlowBackground()
             val reducedMotion = rememberReducedMotion()
             AnimatedContent(
                 targetState = screen,

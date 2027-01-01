@@ -12,3 +12,9 @@ benchmarks/results/*
 !benchmarks/results/.gitkeep
 *.apk
 *.aab
+
+# Release signing material - NEVER commit (secrets live in GitHub Secrets only)
+*.keystore
+*.jks
+release-keystore-base64.txt
+release-secrets.txt

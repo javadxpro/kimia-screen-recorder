@@ -60,6 +60,18 @@ jobs:
           }
           run_tests || { echo "First attempt failed; retrying once..."; sleep 30; run_tests; }
 
+      # Compile-only check (no APK produced): verifies the release code
+      # compiles even before the signing secrets exist, so code errors
+      # surface tonight instead of waiting for the signed build.
+      - name: Compile release Kotlin
+        run: |
+          set -o pipefail
+          run_compile() {
+            ./gradlew :app:compileReleaseKotlin --stacktrace 2>&1 | tee /tmp/gradle-compile.log
+            return ${PIPESTATUS[0]}
+          }
+          run_compile || { echo "First attempt failed; retrying once..."; sleep 30; run_compile; }
+
       # Turns compiler/build errors into GitHub annotations so failures are
       # diagnosable from the checks API even where raw job logs are not
       # reachable. Also uploads the full Gradle logs as an artifact.
@@ -79,7 +91,7 @@ jobs:
 
           kotlin_err = re.compile(r"^e: file:///(.+?):(\d+):(\d+): (.*)$")
           trigger = re.compile(r"FAILURE:|What went wrong|FAILED|error:|Execution failed|AssertionError|Caused by:")
-          for log in ("/tmp/gradle-tests.log", "/tmp/gradle-release.log"):
+          for log in ("/tmp/gradle-tests.log", "/tmp/gradle-compile.log", "/tmp/gradle-release.log"):
               p = pathlib.Path(log)
               if not p.exists():
                   continue
@@ -122,6 +134,7 @@ jobs:
           name: gradle-logs
           path: |
             /tmp/gradle-tests.log
+            /tmp/gradle-compile.log
             /tmp/gradle-release.log
           if-no-files-found: ignore
 
